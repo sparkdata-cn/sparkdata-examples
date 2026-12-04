@@ -1,0 +1,4 @@
+interface:
+  display_name: "SparkData CLI Setup"
+  short_description: "Install and authenticate the official SparkData CLI"
+  default_prompt: "Use $sparkdata-market-data to verify the official CLI installation and authentication. Complete setup through the CLI login flow, then use sparkdata-cli --help, describe, and https://spark-data.cn/llms.txt for every data task. Never request secrets in chat or duplicate CLI business instructions."

@@ -1,0 +1,27 @@
+# Environment & secrets (never commit real API keys)
+.env
+.env.*
+!.env.example
+
+# Local generated data & caches
+parquet_bars/
+*.parquet
+*.sqlite
+*.sqlite3
+*.db
+*.duckdb
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
