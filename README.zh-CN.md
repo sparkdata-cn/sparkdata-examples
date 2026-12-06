@@ -2,22 +2,22 @@
 
 [English](README.md)
 
-面向 **[SparkData](https://spark-data.cn)** 结构化市场与财务数据 API（PyPI 官方包：[`sparkdata`](https://pypi.org/project/sparkdata/)）的开箱即用 Python 示例脚本、DuckDB / Parquet / SQLite 本地同步模板及轻量 CLI Agent Skill。
+面向 **[SparkData](https://spark-data.cn)** 结构化市场与财务数据 API（PyPI 官方包：[`sparkdata`](https://pypi.org/project/sparkdata/)）的开箱即用 Python 示例脚本、DuckDB / Parquet / SQLite 本地同步模板及官方只读市场数据 Agent Skill。
 
-> **本仓库仅包含客户端示例代码与 CLI 接入配置**（MIT 协议，不含任何后端业务代码与硬编码密钥），可直接用于 Python 量化研究与 Claude / DeepSeek / ChatGPT / Cursor / OpenClaw 等 AI 智能体工具链。
+> **本仓库仅包含客户端示例代码、官方只读 Agent Skill 与 CLI 转发脚本**（MIT 协议，不含后端业务代码与硬编码密钥），可直接用于 Python 量化研究，并兼容支持标准 `SKILL.md` 或 HTTP / Python / CLI 调用的主流大模型与智能体（Claude Code、Cursor、Antigravity、OpenClaw、Codex、Windsurf、Cline、WorkBuddy、DeepSeek、ChatGPT、Gemini、千问、豆包等）。
 
 ---
 
 ## 核心工程特性
 
-- **零依赖官方 Python SDK**：`pip install sparkdata` 仅依赖 Python 3.10+ 标准库；需要 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]"`。
+- **零依赖官方 Python SDK**：`pip install sparkdata`（当前推荐 `>=0.2.1`）仅依赖 Python 3.10+ 标准库；需要 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]"`。
 - **免 API Key 10 秒体验**：零注册直接运行 `client.public_daily_bars("XSHG:000001")`，支持弱 `ETag` 与 `304 Not Modified`。
-- **结构化 A 股、指数与基金数据**：已上线 **8 大模块、197 个结构化接口**（`basic`、`financial`、`valuation`、`capital`、`index_sector`、`fund`、`research`、`intraday`），涵盖日线及复权行情、财报与实际公告披露日（PIT）、历史指数成分股与权重、行业分类、资金流向、公募基金与 ETF 持仓、卖方一致预期与评级等维度，并持续扩容。
+- **结构化 A 股、指数与基金数据**：已上线 **8 大模块、197 个结构化接口**（`basic`、`financial`、`valuation`、`capital`、`index_sector`、`fund`、`research`、`intraday`），涵盖日线及复权行情、财报与实际公告披露日（PIT）、历史指数成分股与权重、行业分类（申万 SW2021 标准）、资金流向、公募基金与 ETF 持仓、卖方一致预期与评级等维度，并持续扩容。
 - **严谨的回测数据规范**：
   - 显式指定复权口径（`raw` / `forward` / `backward`），每条记录均回传实际应用的 `adjustment` 字段；
   - 缺失值严格保留为 `null` / `NaN`，绝不静默填 `0`；
   - 基于 RFC 9457 的细粒度异常子类（`AuthenticationError`、`FeatureNotPurchasedError`、`QuotaExceededError`、`RateLimitError`），内置 `Retry-After` 退避重试。
-- **面向 AI Agent 的机器可读契约**：直接提供 [`/llms.txt`](https://spark-data.cn/llms.txt)、[`/llms-full.txt`](https://spark-data.cn/llms-full.txt)、[`/openapi.yaml`](https://spark-data.cn/openapi.yaml) 与官方 `sparkdata-cli`。
+- **面向 AI Agent 的机器可读契约与官方只读 Skill**：直接提供 [`/llms.txt`](https://spark-data.cn/llms.txt)、[`/llms-full.txt`](https://spark-data.cn/llms-full.txt)、[`/openapi.yaml`](https://spark-data.cn/openapi.yaml)、官方只读 `SKILL.md` 与独立 `sparkdata-cli`。
 
 ---
 
@@ -47,13 +47,53 @@ python examples/sync_parquet_duckdb.py
 | [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | 显式后复权（`backward`）导出 Parquet + DuckDB 零拷贝统计查询 | 是 |
 | [`examples/sync_sqlite.py`](examples/sync_sqlite.py) | 幂等增量同步日线至 SQLite（严格保留 `NULL`，不填 `0`） | 是 |
 | [`examples/catalog_and_adjustment_check.py`](examples/catalog_and_adjustment_check.py) | 动态检索开放目录 + 实测 `raw` / `backward` 复权回传与空值保留 | 第 1 段否 / 第 2 段是 |
-| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.zh-CN.md) | 面向 Claude / Codex / OpenClaw 的轻量 CLI 安装配置 Skill | 走 `sparkdata-cli login` |
+| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.zh-CN.md) | 官方只读市场数据 Agent Skill（覆盖免 Key 试跑、Python SDK、独立 CLI、动态契约自发现、回测排坑与 RFC 9457 错误分流）及 CLI 转发脚本 | 试跑否 / 全量按需 |
 
 ---
 
-## 官方 CLI 与 AI Agent Skill 配置
+## 官方只读 AI Agent Skill 与开放兼容安装指引
 
-安装独立 CLI（`sparkdata-cli`）：
+`agent-skill/sparkdata-market-data/` 遵循标准 `SKILL.md`（YAML Frontmatter + Markdown）开放格式，面向支持本地技能目录或标准 Python / HTTP / CLI 调用的主流大模型、Coding Agent 与自定义智能体工作流（如 Claude Code、Cursor、Antigravity、OpenClaw、Codex、Windsurf、Cline、WorkBuddy 等）。
+
+### 1. 手动复制到本地技能目录（常见路径参考）
+
+将 `agent-skill/sparkdata-market-data/` 整个目录复制到所用工具对应的技能目录，即可按智能体习惯触发 `sparkdata-market-data`：
+
+| 常见智能体 / 编辑器 | 参考技能目录路径 |
+| --- | --- |
+| Claude Code | `.claude/skills/sparkdata-market-data/` |
+| Cursor | `.cursor/skills/sparkdata-market-data/` |
+| Antigravity / Codex / 通用项目级目录 | `.agents/skills/sparkdata-market-data/` |
+| WorkBuddy | `~/.workbuddy/skills/sparkdata-market-data/` |
+| OpenClaw 及常见本地工作流 | `skills/sparkdata-market-data/` |
+
+> **开放兼容说明**：其他兼容 Agent Skills 开放标准的智能体或自研工作流直接加载 `agent-skill/sparkdata-market-data/` 目录即可生效；无本地 Skill 加载机制的对话模型或智能体平台，直接读取 `https://spark-data.cn/llms.txt` 并调用标准 HTTP / Python SDK 同样可用。
+
+Skill 本身严格只读、不硬编码过时参数表，实时接口参数契约统一通过公开目录接口、`sparkdata-cli describe` 与 `https://spark-data.cn/llms.txt` 动态获取。
+
+---
+
+## 官方安装器说明（独立 CLI vs 完整安装）
+
+官方提供两套经 SHA-256 完整性校验的安装脚本，可按场景选用（均不自动执行 `sudo`）：
+
+### 方式 A：独立 CLI 安装器（仅安装 `sparkdata-cli` 二进制并配置 `PATH`）
+
+适合已手动从本仓库加载 `SKILL.md`，或仅在终端 / Shell 脚本中使用独立 CLI 的开发者：
+
+**macOS / Linux**
+```sh
+curl -fsSL https://spark-data.cn/install-cli.sh | sh
+```
+
+**Windows PowerShell**
+```powershell
+irm https://spark-data.cn/install-cli.ps1 | iex
+```
+
+### 方式 B：完整安装器（一站式安装 `sparkdata-cli` + 官方 Agent Skill）
+
+适合希望自动下载并安装 `sparkdata-cli` 及官方 Skill 到常见本地智能体目录的开发者：
 
 **macOS / Linux**
 ```sh
@@ -67,7 +107,7 @@ irm https://spark-data.cn/install.ps1 | iex
 $env:Path = "$HOME\.sparkdata\bin;$env:Path"
 ```
 
-登录并零计费验证状态与命令帮助：
+### CLI 登录与零计费验活
 
 ```sh
 sparkdata-cli login
@@ -75,8 +115,6 @@ sparkdata-cli auth status --check --format json
 sparkdata-cli --help
 sparkdata-cli help bars --format json
 ```
-
-在支持 Skill 的智能体中，将 `agent-skill/sparkdata-market-data/` 放入对应技能目录后调用 `$sparkdata-market-data` 即可。Skill 仅负责检查与配置官方 CLI，全部接口参数契约实时从 `sparkdata-cli describe` 与 `https://spark-data.cn/llms.txt` 获取。
 
 ---
 
@@ -87,12 +125,13 @@ sparkdata-cli help bars --format json
 | 官方网站 | https://spark-data.cn |
 | PyPI Python SDK | https://pypi.org/project/sparkdata/ |
 | AI 接入手册（精简版） | https://spark-data.cn/llms.txt |
-| AI 全量能力索引（8 模块 / 197 接口） | https://spark-data.cn/llms-full.txt |
+| AI 完整能力索引（8 模块 / 197 接口） | https://spark-data.cn/llms-full.txt |
 | OpenAPI 3.1 契约 | https://spark-data.cn/openapi.yaml |
 | API 在线文档 | https://spark-data.cn/api-reference |
 | 数据目录 | https://spark-data.cn/data |
+| 量化接入与选型指南 | https://spark-data.cn/guides |
 | 实时计费与限额接口 | https://spark-data.cn/v1/billing/pricing |
 
 ---
 
-> 说明：本仓库仅包含客户端开发示例与 CLI 配置工具，示例代码与标的仅作技术演示，不构成任何投资建议。
+> 说明：本仓库仅包含客户端开发示例、只读 Agent Skill 与 CLI 配置工具，示例代码与标的仅作技术演示，不构成投资建议。

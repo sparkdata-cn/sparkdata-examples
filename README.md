@@ -2,22 +2,22 @@
 
 [中文文档](README.zh-CN.md)
 
-Runnable Python examples, local DuckDB / Parquet / SQLite data pipelines, and lightweight CLI Agent Skill templates for the **[SparkData](https://spark-data.cn)** market & financial data API (PyPI package: [`sparkdata`](https://pypi.org/project/sparkdata/)).
+Runnable Python examples, local DuckDB / Parquet / SQLite data pipelines, and the official read-only market data Agent Skill for the **[SparkData](https://spark-data.cn)** structured market & financial data API (PyPI package: [`sparkdata`](https://pypi.org/project/sparkdata/)).
 
-> **100% client-side examples & tooling only** — MIT licensed, zero hardcoded secrets, ready for Python quant research and AI coding agents (Claude, ChatGPT, DeepSeek, Cursor, Codex, OpenClaw).
+> **Client-side examples, official read-only Agent Skill & CLI wrappers only** — MIT licensed, zero hardcoded secrets, ready for Python quant research and compatible with mainstream LLMs, coding agents, and custom agent workflows supporting standard `SKILL.md` or HTTP / Python / CLI calls (Claude Code, Cursor, Antigravity, OpenClaw, Codex, Windsurf, Cline, WorkBuddy, DeepSeek, ChatGPT, Gemini, Qwen, Doubao & more).
 
 ---
 
 ## Key Engineering Highlights
 
-- **Zero-dependency Python SDK**: `pip install sparkdata` uses only the Python 3.10+ standard library; install `pip install "sparkdata[pandas]"` for typed `pandas.DataFrame` output.
+- **Zero-dependency Python SDK**: `pip install sparkdata` (`>=0.2.1` recommended) uses only the Python 3.10+ standard library; install `pip install "sparkdata[pandas]"` for typed `pandas.DataFrame` output.
 - **10-second preview without an API key**: call `client.public_daily_bars("XSHG:000001")` immediately with weak `ETag` / `304 Not Modified` support.
-- **Structured A-share & fund market data**: **197 launched structured operations across 8 modules** (`basic`, `financial`, `valuation`, `capital`, `index_sector`, `fund`, `research`, `intraday`), covering daily/adjusted OHLCV bars, point-in-time (PIT) financial statements & disclosure dates, historical index constituents & weights, industry classifications, capital flows, fund holdings, and sell-side consensus & ratings.
+- **Structured A-share, index & fund market data**: **197 launched structured operations across 8 modules** (`basic`, `financial`, `valuation`, `capital`, `index_sector`, `fund`, `research`, `intraday`), covering daily/adjusted OHLCV bars, point-in-time (PIT) financial statements & disclosure dates, historical index constituents & weights, industry classifications (Shenwan SW2021 standard), capital flows, fund holdings, and sell-side consensus & ratings.
 - **Strict backtest data hygiene**:
   - Explicit adjustment mode (`raw` / `forward` / `backward`) echoed back on every bar record.
   - Missing values strictly preserved as `null` / `NaN` — never coerced to `0`.
   - RFC 9457 typed exception hierarchy (`AuthenticationError`, `FeatureNotPurchasedError`, `QuotaExceededError`, `RateLimitError`) with automatic HTTP `Retry-After` backoff.
-- **AI-Agent-native contracts**: machine-readable handbooks at [`/llms.txt`](https://spark-data.cn/llms.txt), [`/llms-full.txt`](https://spark-data.cn/llms-full.txt), and [`/openapi.yaml`](https://spark-data.cn/openapi.yaml), plus official CLI (`sparkdata-cli`).
+- **AI-Agent-native contracts & official read-only Skill**: machine-readable handbooks at [`/llms.txt`](https://spark-data.cn/llms.txt), [`/llms-full.txt`](https://spark-data.cn/llms-full.txt), and [`/openapi.yaml`](https://spark-data.cn/openapi.yaml), plus the official read-only `SKILL.md` and standalone `sparkdata-cli`.
 
 ---
 
@@ -54,16 +54,56 @@ python examples/sync_parquet_duckdb.py
 | --- | --- | --- |
 | [`examples/quickstart_free.py`](examples/quickstart_free.py) | Anonymous preview of public instruments & daily bars (`ETag` support) | No |
 | [`examples/quickstart_bars.py`](examples/quickstart_bars.py) | Multi-symbol authenticated bars with typed RFC 9457 exception handling | Yes |
-| [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | Explicit backward-adjusted (`hfq`) Parquet export + DuckDB zero-copy SQL summary | Yes |
+| [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | Explicit backward-adjusted (`backward`) Parquet export + DuckDB zero-copy SQL summary | Yes |
 | [`examples/sync_sqlite.py`](examples/sync_sqlite.py) | Idempotent incremental daily bar sync to SQLite with `NULL` preservation | Yes |
 | [`examples/catalog_and_adjustment_check.py`](examples/catalog_and_adjustment_check.py) | Live catalog discovery + explicit `raw` vs `backward` adjustment & `NaN` verification | Part 1: No / Part 2: Yes |
-| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.md) | Lightweight Agent Skill & CLI wrapper scripts for Claude / Codex / OpenClaw | Uses `sparkdata-cli login` |
+| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.md) | Official read-only market data Agent Skill (keyless preview, Python SDK, standalone CLI, live catalog discovery, backtest safeguards & RFC 9457 routing) + CLI wrappers | Preview: No / Full: Optional |
 
 ---
 
-## Official CLI & AI Agent Skill Setup
+## Official Read-Only AI Agent Skill & Open Compatibility
 
-Install the standalone CLI (`sparkdata-cli`):
+`agent-skill/sparkdata-market-data/` follows the open `SKILL.md` (YAML frontmatter + Markdown) format for mainstream LLMs, coding agents, and custom agent workflows supporting standard skills or Python / HTTP / CLI execution (such as Claude Code, Cursor, Antigravity, OpenClaw, Codex, Windsurf, Cline, WorkBuddy, and similar tools).
+
+### 1. Copy to Your Local Agent Skills Directory
+
+Copy the `agent-skill/sparkdata-market-data/` directory into your agent's skills folder and invoke `sparkdata-market-data`:
+
+| Common Agent / Editor | Typical Skills Directory |
+| --- | --- |
+| Claude Code | `.claude/skills/sparkdata-market-data/` |
+| Cursor | `.cursor/skills/sparkdata-market-data/` |
+| Antigravity / Codex / Shared Project Skills | `.agents/skills/sparkdata-market-data/` |
+| WorkBuddy | `~/.workbuddy/skills/sparkdata-market-data/` |
+| OpenClaw & Common Local Workflows | `skills/sparkdata-market-data/` |
+
+> **Open compatibility**: Other agents or custom workflows compatible with the open Agent Skills standard can load `agent-skill/sparkdata-market-data/` directly. Chat models or agent platforms without local skill loading work just as well by reading `https://spark-data.cn/llms.txt` and calling the standard HTTP API or Python SDK.
+
+The Skill is strictly read-only and never hardcodes stale parameter tables—live operation schemas are delegated to the public catalog API, `sparkdata-cli describe`, and `https://spark-data.cn/llms.txt`.
+
+---
+
+## Official Installers (Standalone CLI vs Full Bundle)
+
+Two SHA-256 checksum-verified official installers are available depending on your workflow (neither automatically runs `sudo`):
+
+### Option A: Standalone CLI Installer (CLI Binary + `PATH` Setup Only)
+
+Recommended if you already load `SKILL.md` from this repository or only need `sparkdata-cli` in shell workflows:
+
+**macOS / Linux**
+```sh
+curl -fsSL https://spark-data.cn/install-cli.sh | sh
+```
+
+**Windows PowerShell**
+```powershell
+irm https://spark-data.cn/install-cli.ps1 | iex
+```
+
+### Option B: Full Bundle Installer (`sparkdata-cli` + Official Agent Skill)
+
+Installs the `sparkdata-cli` binary and copies the official Agent Skill into common local agent skill directories in one step:
 
 **macOS / Linux**
 ```sh
@@ -77,7 +117,7 @@ irm https://spark-data.cn/install.ps1 | iex
 $env:Path = "$HOME\.sparkdata\bin;$env:Path"
 ```
 
-Verify authentication and inspect live commands without making billable queries:
+### Verify Authentication Without Billable Queries
 
 ```sh
 sparkdata-cli login
@@ -85,8 +125,6 @@ sparkdata-cli auth status --check --format json
 sparkdata-cli --help
 sparkdata-cli help bars --format json
 ```
-
-To use the lightweight Agent Skill in skill-capable AI assistants, copy `agent-skill/sparkdata-market-data/` into your agent's skills directory and invoke `$sparkdata-market-data`. The Skill verifies the CLI binary and delegates all parameter schemas to live `sparkdata-cli describe` and `https://spark-data.cn/llms.txt`.
 
 ---
 
@@ -101,8 +139,9 @@ To use the lightweight Agent Skill in skill-capable AI assistants, copy `agent-s
 | OpenAPI 3.1 Specification | https://spark-data.cn/openapi.yaml |
 | API Reference | https://spark-data.cn/en/api-reference |
 | Data Catalog | https://spark-data.cn/en/data |
+| Guides & Selection Handbook | https://spark-data.cn/guides |
 | Live Pricing & Rate Limits API | https://spark-data.cn/v1/billing/pricing |
 
 ---
 
-> Note: This repository contains client-side examples and CLI setup tooling only. Example symbols and code snippets are for technical demonstration and do not constitute investment advice.
+> Note: This repository contains client-side examples, read-only Agent Skill definitions, and CLI setup tooling only. Example symbols and code snippets are for technical demonstration and do not constitute investment advice.

@@ -1,3 +1,3 @@
-sparkdata[pandas]>=0.2.0
+sparkdata[pandas]>=0.2.1
 pyarrow>=15.0.0
 duckdb>=1.0.0
