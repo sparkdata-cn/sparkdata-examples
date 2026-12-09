@@ -118,12 +118,24 @@ sparkdata-cli help bars --format json
 
 ---
 
+## 开源个人 AI 量化工作台：SparkData Studio
+
+如果你希望在独立脚本之外，直接使用一套本地优先的可视化个人 AI 投研、策略沙箱与 A 股/ETF 真实回测工作台，可以参考官方开源项目 **[SparkData Studio](https://github.com/sparkdata-cn/sparkdata-studio)**（Apache-2.0，Rust + Flutter Web + Python AST 沙箱）：
+
+- **本地单二进制运行（`127.0.0.1:8787`）**：在 [GitHub Releases](https://github.com/sparkdata-cn/sparkdata-studio/releases) 提供 Windows / macOS / Linux 预编译包，策略代码、交易复盘与 API Key 均保留在本地。
+- **AI 策略共创与静态 AST 安全沙箱**：支持自带大模型 API Key（BYOK）将交易想法沉淀为确定性 Python 策略代码，运行前自动经过静态 AST 安全校验。
+- **贴近真实规则的 A 股与 ETF 本地回测**：内置 A 股交易约束（T+1、100 股整手、10%/20% 涨跌停限制、双边费率/滑点与样本外验证），可直接对接 SparkData 历史行情数据。
+- **合规优先的信号与模拟交接**：支持本地模拟盘、结构化信号 Webhook，以及带风控熔断阀与人工确认开关的 QMT / Ptrade 策略模板导出。
+
+---
+
 ## 在线文档与机器可读入口
 
 | 入口 | 地址 |
 | --- | --- |
 | 官方网站 | https://spark-data.cn |
 | PyPI Python SDK | https://pypi.org/project/sparkdata/ |
+| 开源个人 AI 量化工作台（SparkData Studio） | https://github.com/sparkdata-cn/sparkdata-studio |
 | AI 接入手册（精简版） | https://spark-data.cn/llms.txt |
 | AI 完整能力索引（8 模块 / 197 接口） | https://spark-data.cn/llms-full.txt |
 | OpenAPI 3.1 契约 | https://spark-data.cn/openapi.yaml |

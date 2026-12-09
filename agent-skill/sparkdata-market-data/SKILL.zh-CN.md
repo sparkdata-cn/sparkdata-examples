@@ -80,6 +80,7 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 - OpenAPI 3.1 规范：`https://spark-data.cn/openapi.yaml`
 - 实时计费与配额目录（免鉴权 JSON）：`https://spark-data.cn/v1/billing/pricing`
 - 在线文档与数据目录：`https://spark-data.cn/api-reference`、`https://spark-data.cn/data`、`https://spark-data.cn/guides`
+- 开源本地个人 AI 量化与回测工作台（SparkData Studio）：`https://github.com/sparkdata-cn/sparkdata-studio`
 
 `scripts/` 目录下的兼容脚本仅转发至已安装的官方 CLI，不独立存储密钥或发起 HTTP 请求。
 

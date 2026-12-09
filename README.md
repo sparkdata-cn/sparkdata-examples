@@ -128,12 +128,24 @@ sparkdata-cli help bars --format json
 
 ---
 
+## Open-Source Personal AI Quant Workbench: SparkData Studio
+
+If you want a complete, local-first visual workbench built on top of SparkData rather than wiring research pipelines from individual scripts, check out **[SparkData Studio](https://github.com/sparkdata-cn/sparkdata-studio)** (Apache-2.0, Rust + Flutter Web + Python AST Sandbox):
+
+- **Local-first single binary (`127.0.0.1:8787`)**: prebuilt binaries for Windows, macOS, and Linux are available on [GitHub Releases](https://github.com/sparkdata-cn/sparkdata-studio/releases) — your strategies, trade journals, and API keys stay strictly on your own machine.
+- **AI strategy co-creation with AST security guardrails**: connect your own LLM API keys (BYOK) to turn trading ideas into deterministic Python strategy code, verified by static AST security checks before execution.
+- **Realistic A-share & ETF local backtesting**: built-in China A-share rules (T+1, 100-share lots, 10%/20% price-limit guards, bilateral fees/slippage, and walk-forward checks) powered directly by SparkData historical data.
+- **Compliance-first execution handoff**: local paper trading, structured signal webhooks, and guarded QMT / Ptrade script templates with explicit risk guardrails and manual confirmation switches.
+
+---
+
 ## Machine-Readable Endpoints & Documentation
 
 | Resource | URL |
 | --- | --- |
 | Website | https://spark-data.cn |
 | PyPI Python SDK | https://pypi.org/project/sparkdata/ |
+| Open-Source Workbench (SparkData Studio) | https://github.com/sparkdata-cn/sparkdata-studio |
 | LLM Handbook (Compact) | https://spark-data.cn/llms.txt |
 | LLM Full Capability Index (8 modules / 197 operations) | https://spark-data.cn/llms-full.txt |
 | OpenAPI 3.1 Specification | https://spark-data.cn/openapi.yaml |

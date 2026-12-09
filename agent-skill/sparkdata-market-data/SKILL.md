@@ -66,6 +66,7 @@ Handle typed SDK exceptions (or `application/problem+json` `code` / `next_action
 - OpenAPI 3.1 spec: `https://spark-data.cn/openapi.yaml`
 - Live pricing JSON (no auth): `https://spark-data.cn/v1/billing/pricing`
 - Online docs & catalog: `https://spark-data.cn/api-reference`, `https://spark-data.cn/data`, `https://spark-data.cn/guides`
+- Open-source local-first AI quant workbench (SparkData Studio): `https://github.com/sparkdata-cn/sparkdata-studio`
 
 Compatibility scripts under `scripts/` strictly forward to the installed official CLI and never store credentials or issue standalone HTTP requests.
 
