@@ -15,6 +15,14 @@ from sparkdata import SparkData
 
 def main() -> None:
     with SparkData() as client:
+        resolved = client.resolve_symbol("贵州茅台")
+        print(
+            "Symbol resolution:",
+            resolved.get("match_status"),
+            "->",
+            resolved.get("resolved_instrument_id"),
+        )
+
         whitelist = client.public_instruments()
         instruments = whitelist.get("instruments", [])
         print(f"Anonymous preview instruments available: {len(instruments)}")

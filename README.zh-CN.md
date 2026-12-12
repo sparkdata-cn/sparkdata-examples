@@ -10,14 +10,14 @@
 
 ## 核心工程特性
 
-- **零依赖官方 Python SDK**：`pip install sparkdata`（当前推荐 `>=0.2.1`）仅依赖 Python 3.10+ 标准库；需要 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]"`。
-- **免 API Key 10 秒体验**：零注册直接运行 `client.public_daily_bars("XSHG:000001")`，支持弱 `ETag` 与 `304 Not Modified`。
-- **结构化 A 股、指数与基金数据**：已上线 **8 大模块、197 个结构化接口**（`basic`、`financial`、`valuation`、`capital`、`index_sector`、`fund`、`research`、`intraday`），涵盖日线及复权行情、财报与实际公告披露日（PIT）、历史指数成分股与权重、行业分类（申万 SW2021 标准）、资金流向、公募基金与 ETF 持仓、卖方一致预期与评级等维度，并持续扩容。
+- **零依赖官方 Python SDK**：`pip install sparkdata`（当前推荐 `>=0.3.0`）仅依赖 Python 3.10+ 标准库；需要 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]"`。
+- **免 API Key 10 秒体验**：零注册直接运行 `client.resolve_symbol("贵州茅台")` 与 `client.public_daily_bars("XSHG:000001")`，支持弱 `ETag` 与 `304 Not Modified`。
+- **结构化 A 股、指数与基金数据**：已上线 **8 大模块、197 个结构化接口**（`basic`、`financial`、`valuation`、`capital`、`index_sector`、`fund`、`research`、`intraday`），并新增 **`v0.3.0` `/v2/*` 规范化语义层**（`normalized_capital_flow`、`normalized_valuation`、`normalized_financial_pit`），统一返回 `XSHG:600519` 规范代码、`snake_case` 字段与人民币元 / 股标准单位。
 - **严谨的回测数据规范**：
-  - 显式指定复权口径（`raw` / `forward` / `backward`），每条记录均回传实际应用的 `adjustment` 字段；
+  - 显式指定复权口径（`raw` / `forward` / `backward`），每条记录均回传实际应用的 `adjustment` 字段；免登录即可在 [复权口径与数据契约核验台](https://spark-data.cn/tools/contract-inspector) 在线核验；
   - 缺失值严格保留为 `null` / `NaN`，绝不静默填 `0`；
   - 基于 RFC 9457 的细粒度异常子类（`AuthenticationError`、`FeatureNotPurchasedError`、`QuotaExceededError`、`RateLimitError`），内置 `Retry-After` 退避重试。
-- **面向 AI Agent 的机器可读契约与官方只读 Skill**：直接提供 [`/llms.txt`](https://spark-data.cn/llms.txt)、[`/llms-full.txt`](https://spark-data.cn/llms-full.txt)、[`/openapi.yaml`](https://spark-data.cn/openapi.yaml)、官方只读 `SKILL.md` 与独立 `sparkdata-cli`。
+- **面向 AI Agent 的机器可读契约、官方只读 Skill 与 MCP**：直接提供 [`/llms.txt`](https://spark-data.cn/llms.txt)、[`/llms-full.txt`](https://spark-data.cn/llms-full.txt)、[`/openapi.yaml`](https://spark-data.cn/openapi.yaml)、官方只读 `SKILL.md`、[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/) 服务与独立 `sparkdata-cli`。
 
 ---
 
@@ -33,8 +33,24 @@ python examples/quickstart_free.py
 ```bash
 export SPARKDATA_API_KEY="your_api_key"
 pip install -r requirements.txt
+python examples/normalized_v2_quickstart.py
 python examples/sync_parquet_duckdb.py
 ```
+
+`sparkdata>=0.3.0` 新增的 `/v2/*` 规范化语义层示例（统一 `XSHG:600519` 规范代码、`snake_case` 字段、人民币元/股单位，停牌伪零自动清洗为 `NaN`）：
+
+```python
+from sparkdata import SparkData
+
+with SparkData() as client:
+    flows = client.normalized_capital_flow(["XSHG:600519"], "2025-11-01", "2025-12-31", scope="stock", as_df=True)
+    valuation = client.normalized_valuation(["XSHG:600519"], "2025-11-01", "2025-12-31", as_df=True)
+    pit_fin = client.normalized_financial_pit(
+        ["XSHG:600519"], start="2024-01-01", end="2025-12-31", view="first_announced", as_of="2026-04-30", as_df=True
+    )
+```
+
+免登录在线核验规范代码消歧、复权支持矩阵与单位契约：[spark-data.cn/tools/contract-inspector](https://spark-data.cn/tools/contract-inspector)。
 
 ---
 
@@ -42,8 +58,9 @@ python examples/sync_parquet_duckdb.py
 
 | 路径 | 用途说明 | 是否需要 API Key |
 | --- | --- | --- |
-| [`examples/quickstart_free.py`](examples/quickstart_free.py) | 免注册拉取公开示例白名单与上证指数日线（含 `ETag`） | 否 |
+| [`examples/quickstart_free.py`](examples/quickstart_free.py) | 免注册证券代码消歧（`resolve_symbol`）与上证指数公开日线试跑（含 `ETag`） | 否 |
 | [`examples/quickstart_bars.py`](examples/quickstart_bars.py) | 带 Key 批量拉取多标的日线与 RFC 9457 细粒度异常处理 | 是 |
+| [`examples/normalized_v2_quickstart.py`](examples/normalized_v2_quickstart.py) | `v0.3.0` 一步证券消歧 + `/v2/*` 规范化资金流、每日估值与 PIT 财报摘要示例（统一元/股，停牌伪零清洗为 `NaN`） | 第 1 段否 / 第 2 段是 |
 | [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | 显式后复权（`backward`）导出 Parquet + DuckDB 零拷贝统计查询 | 是 |
 | [`examples/sync_sqlite.py`](examples/sync_sqlite.py) | 幂等增量同步日线至 SQLite（严格保留 `NULL`，不填 `0`） | 是 |
 | [`examples/catalog_and_adjustment_check.py`](examples/catalog_and_adjustment_check.py) | 动态检索开放目录 + 实测 `raw` / `backward` 复权回传与空值保留 | 第 1 段否 / 第 2 段是 |
@@ -134,8 +151,11 @@ sparkdata-cli help bars --format json
 | 入口 | 地址 |
 | --- | --- |
 | 官方网站 | https://spark-data.cn |
-| PyPI Python SDK | https://pypi.org/project/sparkdata/ |
+| PyPI Python SDK（`sparkdata`） | https://pypi.org/project/sparkdata/ |
+| 官方只读 MCP 服务（`sparkdata-mcp`） | https://pypi.org/project/sparkdata-mcp/ |
 | 开源个人 AI 量化工作台（SparkData Studio） | https://github.com/sparkdata-cn/sparkdata-studio |
+| A 股复权口径与数据契约核验台（免登录） | https://spark-data.cn/tools/contract-inspector |
+| 服务状态与数据时效 | https://spark-data.cn/status |
 | AI 接入手册（精简版） | https://spark-data.cn/llms.txt |
 | AI 完整能力索引（8 模块 / 197 接口） | https://spark-data.cn/llms-full.txt |
 | OpenAPI 3.1 契约 | https://spark-data.cn/openapi.yaml |

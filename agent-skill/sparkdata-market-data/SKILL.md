@@ -23,10 +23,15 @@ Use this skill when building or debugging personal quantitative backtests, post-
    - For full-market queries, explicit price adjustments, or batch requests, direct the user to sign up for a free API key at `https://spark-data.cn/auth?mode=signup` and export `SPARKDATA_API_KEY`.
 
 2. **Python SDK (Default for backtesting & local storage)**:
-   - Install `pip install sparkdata` (zero runtime dependencies) or `pip install "sparkdata[pandas]"` for typed `DataFrame` output with `NaN` preserved.
+   - Install `pip install "sparkdata>=0.3.0"` (zero runtime dependencies) or `pip install "sparkdata[pandas]>=0.3.0"` for typed `DataFrame` output with `NaN` preserved.
    - Prefer high-level SDK methods with built-in pagination, range splitting, and `Retry-After` backoff:
+     - One-step symbol disambiguation (keyless for public samples, full-market with key): `client.resolve_symbol("贵州茅台")`
      - Normalized bars: `client.bars(symbols, start, end, timeframe="1d", adjustment="backward", as_df=True)`
      - Latest snapshots: `client.quotes(symbols, as_df=True)`
+     - Normalized `/v2/*` semantic layer (`v0.3.0+`, canonical IDs, `snake_case`, CNY / shares):
+       - `client.normalized_capital_flow(symbols_or_codes, start, end, scope="stock", as_df=True)` (also supports `scope="industry"` with SW2021 6-digit codes)
+       - `client.normalized_valuation(symbols, start, end, as_df=True)`
+       - `client.normalized_financial_pit(symbols, start=..., end=..., view="first_announced", as_of=..., as_df=True)`
      - Historical index constituents: `client.index_constituents("000300.SH", end_date="2026-11-28", as_df=True)`
      - Financial statements: `client.financial_statements(symbols, start=..., end=..., as_df=True)`
      - Industry classification: `client.belong_industry(symbols, standard="申万", as_df=True)`
@@ -54,7 +59,7 @@ Use this skill when building or debugging personal quantitative backtests, post-
 ## 4. RFC 9457 Error Routing
 
 Handle typed SDK exceptions (or `application/problem+json` `code` / `next_action` / `upgrade_url`) deterministically:
-- `AuthenticationError` (`401`): Stop retrying; guide the user to set `SPARKDATA_API_KEY` from `https://spark-data.cn/console/api-keys`.
+- `AuthenticationError` (`401`): Stop retrying; guide the user to set `SPARKDATA_API_KEY` from `https://spark-data.cn/en/console/api-keys`.
 - `FeatureNotPurchasedError` (`403`): Never retry in a loop; report `.module` and `.upgrade_url` (`https://spark-data.cn/plans`) to the user.
 - `RateLimitError` (`429`): Honor `.retry_after` / `Retry-After` strictly; never bypass rate limits.
 - `QuotaExceededError` / `400 invalid_parameter`: Split oversized symbol batches or fix invalid parameters and retry at most once.
@@ -65,7 +70,8 @@ Handle typed SDK exceptions (or `application/problem+json` `code` / `next_action
 - Full 8-module capability index: `https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 spec: `https://spark-data.cn/openapi.yaml`
 - Live pricing JSON (no auth): `https://spark-data.cn/v1/billing/pricing`
-- Online docs & catalog: `https://spark-data.cn/api-reference`, `https://spark-data.cn/data`, `https://spark-data.cn/guides`
+- Online docs & tools: `https://spark-data.cn/en/api-reference`, `https://spark-data.cn/en/data`, `https://spark-data.cn/guides`, `https://spark-data.cn/en/tools/contract-inspector`, `https://spark-data.cn/en/status`
+- Official read-only MCP server: `https://pypi.org/project/sparkdata-mcp/`
 - Open-source local-first AI quant workbench (SparkData Studio): `https://github.com/sparkdata-cn/sparkdata-studio`
 
 Compatibility scripts under `scripts/` strictly forward to the installed official CLI and never store credentials or issue standalone HTTP requests.

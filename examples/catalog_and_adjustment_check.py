@@ -20,10 +20,15 @@ def main() -> None:
     with SparkData() as client:
         # 1. Dynamic catalog discovery (no API key needed)
         modules = client.catalog_modules()
-        print("Catalog module keys:", list(modules.keys()))
+        module_codes = [item["code"] for item in modules.get("items", [])]
+        print("Catalog module codes:", module_codes)
 
         ops = client.catalog_operations(q="财务")
-        print(f"Matched operations for query '财务': {len(ops)}")
+        items = ops.get("items", [])
+        print(
+            f"Matched operations for query '财务': {ops.get('total', len(items))} "
+            f"(page 1 returned {len(items)})"
+        )
 
         if not os.getenv("SPARKDATA_API_KEY"):
             print("Set SPARKDATA_API_KEY to run the raw vs backward adjustment comparison.")

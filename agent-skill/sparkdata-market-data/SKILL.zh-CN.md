@@ -32,10 +32,15 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
    - 公开试查支持弱 `ETag` / `If-None-Match`（命中 `304` 不消耗匿名配额）。如需查询全市场标的、前/后复权或批量拉取，引导用户在 `https://spark-data.cn/auth?mode=signup` 注册领取免费版 API Key 并写入环境变量 `SPARKDATA_API_KEY`。
 
 2. **Python 量化回测与本地同步（推荐默认路径）**：
-   - 安装官方零依赖包：`pip install sparkdata`（需要类型化 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]"`）。
+   - 安装官方零依赖包：`pip install "sparkdata>=0.3.0"`（需要类型化 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]>=0.3.0"`）。
    - 优先使用高层 SDK 方法（内置自动分页、超长日期分段与 `Retry-After` 退避）：
+     - 一步证券代码消歧（免 Key 支持公开池，带 Key 支持全市场）：`client.resolve_symbol("贵州茅台")`
      - 规范化历史 K 线：`client.bars(symbols, start, end, timeframe="1d", adjustment="backward", as_df=True)`
      - 规范化最新快照：`client.quotes(symbols, as_df=True)`
+     - `/v2/*` 规范化语义层（`v0.3.0+`，统一规范代码、`snake_case` 与人民币元/股单位）：
+       - 资金流：`client.normalized_capital_flow(symbols_or_codes, start, end, scope="stock", as_df=True)`（`scope="industry"` 支持申万 SW2021 6 位代码）
+       - 每日估值与股本：`client.normalized_valuation(symbols, start, end, as_df=True)`
+       - 防前视偏差 PIT 财务摘要：`client.normalized_financial_pit(symbols, start=..., end=..., view="first_announced", as_of=..., as_df=True)`
      - 历史截面指数成分股：`client.index_constituents("000300.SH", end_date="2026-11-28", as_df=True)`
      - 财务报表：`client.financial_statements(symbols, start=..., end=..., as_df=True)`
      - 标的所属行业分类：`client.belong_industry(symbols, standard="申万", as_df=True)`
@@ -79,7 +84,8 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 - 完整 8 大模块业务能力索引：`https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 规范：`https://spark-data.cn/openapi.yaml`
 - 实时计费与配额目录（免鉴权 JSON）：`https://spark-data.cn/v1/billing/pricing`
-- 在线文档与数据目录：`https://spark-data.cn/api-reference`、`https://spark-data.cn/data`、`https://spark-data.cn/guides`
+- 在线文档与在线核验工具：`https://spark-data.cn/api-reference`、`https://spark-data.cn/data`、`https://spark-data.cn/guides`、`https://spark-data.cn/tools/contract-inspector`、`https://spark-data.cn/status`
+- 官方只读 MCP 服务：`https://pypi.org/project/sparkdata-mcp/`
 - 开源本地个人 AI 量化与回测工作台（SparkData Studio）：`https://github.com/sparkdata-cn/sparkdata-studio`
 
 `scripts/` 目录下的兼容脚本仅转发至已安装的官方 CLI，不独立存储密钥或发起 HTTP 请求。

@@ -10,14 +10,14 @@ Runnable Python examples, local DuckDB / Parquet / SQLite data pipelines, and th
 
 ## Key Engineering Highlights
 
-- **Zero-dependency Python SDK**: `pip install sparkdata` (`>=0.2.1` recommended) uses only the Python 3.10+ standard library; install `pip install "sparkdata[pandas]"` for typed `pandas.DataFrame` output.
-- **10-second preview without an API key**: call `client.public_daily_bars("XSHG:000001")` immediately with weak `ETag` / `304 Not Modified` support.
-- **Structured A-share, index & fund market data**: **197 launched structured operations across 8 modules** (`basic`, `financial`, `valuation`, `capital`, `index_sector`, `fund`, `research`, `intraday`), covering daily/adjusted OHLCV bars, point-in-time (PIT) financial statements & disclosure dates, historical index constituents & weights, industry classifications (Shenwan SW2021 standard), capital flows, fund holdings, and sell-side consensus & ratings.
+- **Zero-dependency Python SDK**: `pip install sparkdata` (`>=0.3.0` recommended) uses only the Python 3.10+ standard library; install `pip install "sparkdata[pandas]"` for typed `pandas.DataFrame` output.
+- **10-second preview without an API key**: call `client.resolve_symbol("贵州茅台")` and `client.public_daily_bars("XSHG:000001")` immediately with weak `ETag` / `304 Not Modified` support.
+- **Structured A-share, index & fund market data**: **197 launched structured operations across 8 modules** (`basic`, `financial`, `valuation`, `capital`, `index_sector`, `fund`, `research`, `intraday`), plus **v0.3.0 `/v2/*` normalized semantic helpers** (`normalized_capital_flow`, `normalized_valuation`, `normalized_financial_pit`) returning canonical `XSHG:600519` IDs, `snake_case` columns, and unified CNY yuan / share units.
 - **Strict backtest data hygiene**:
-  - Explicit adjustment mode (`raw` / `forward` / `backward`) echoed back on every bar record.
+  - Explicit adjustment mode (`raw` / `forward` / `backward`) echoed back on every bar record; inspect rules online via the keyless [Contract Inspector](https://spark-data.cn/en/tools/contract-inspector).
   - Missing values strictly preserved as `null` / `NaN` — never coerced to `0`.
   - RFC 9457 typed exception hierarchy (`AuthenticationError`, `FeatureNotPurchasedError`, `QuotaExceededError`, `RateLimitError`) with automatic HTTP `Retry-After` backoff.
-- **AI-Agent-native contracts & official read-only Skill**: machine-readable handbooks at [`/llms.txt`](https://spark-data.cn/llms.txt), [`/llms-full.txt`](https://spark-data.cn/llms-full.txt), and [`/openapi.yaml`](https://spark-data.cn/openapi.yaml), plus the official read-only `SKILL.md` and standalone `sparkdata-cli`.
+- **AI-Agent-native contracts, official read-only Skill & MCP**: machine-readable handbooks at [`/llms.txt`](https://spark-data.cn/llms.txt), [`/llms-full.txt`](https://spark-data.cn/llms-full.txt), and [`/openapi.yaml`](https://spark-data.cn/openapi.yaml), plus the official read-only `SKILL.md`, [`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/) server, and standalone `sparkdata-cli`.
 
 ---
 
@@ -43,8 +43,24 @@ For full-market authenticated queries, create an API key in the [SparkData Conso
 ```bash
 export SPARKDATA_API_KEY="your_api_key"
 pip install -r requirements.txt
+python examples/normalized_v2_quickstart.py
 python examples/sync_parquet_duckdb.py
 ```
+
+Normalized `/v2/*` semantic helpers introduced in `sparkdata>=0.3.0` (canonical `XSHG:600519` IDs, `snake_case` columns, unified CNY yuan / share units, and suspension pseudo-zeros cleaned to `NaN`):
+
+```python
+from sparkdata import SparkData
+
+with SparkData() as client:
+    flows = client.normalized_capital_flow(["XSHG:600519"], "2025-11-01", "2025-12-31", scope="stock", as_df=True)
+    valuation = client.normalized_valuation(["XSHG:600519"], "2025-11-01", "2025-12-31", as_df=True)
+    pit_fin = client.normalized_financial_pit(
+        ["XSHG:600519"], start="2024-01-01", end="2025-12-31", view="first_announced", as_of="2026-04-30", as_df=True
+    )
+```
+
+Verify canonical symbol resolution, adjustment rules, and unit envelopes online without signing in at [spark-data.cn/en/tools/contract-inspector](https://spark-data.cn/en/tools/contract-inspector).
 
 ---
 
@@ -52,8 +68,9 @@ python examples/sync_parquet_duckdb.py
 
 | Path | Description | API Key Needed? |
 | --- | --- | --- |
-| [`examples/quickstart_free.py`](examples/quickstart_free.py) | Anonymous preview of public instruments & daily bars (`ETag` support) | No |
+| [`examples/quickstart_free.py`](examples/quickstart_free.py) | Anonymous symbol resolution (`resolve_symbol`) & public daily bars preview (`ETag` support) | No |
 | [`examples/quickstart_bars.py`](examples/quickstart_bars.py) | Multi-symbol authenticated bars with typed RFC 9457 exception handling | Yes |
+| [`examples/normalized_v2_quickstart.py`](examples/normalized_v2_quickstart.py) | `v0.3.0` one-step symbol disambiguation + normalized `/v2/*` capital flow, valuation & PIT financial helpers (`CNY` / `shares`, `NaN` preserved) | Part 1: No / Part 2: Yes |
 | [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | Explicit backward-adjusted (`backward`) Parquet export + DuckDB zero-copy SQL summary | Yes |
 | [`examples/sync_sqlite.py`](examples/sync_sqlite.py) | Idempotent incremental daily bar sync to SQLite with `NULL` preservation | Yes |
 | [`examples/catalog_and_adjustment_check.py`](examples/catalog_and_adjustment_check.py) | Live catalog discovery + explicit `raw` vs `backward` adjustment & `NaN` verification | Part 1: No / Part 2: Yes |
@@ -144,8 +161,11 @@ If you want a complete, local-first visual workbench built on top of SparkData r
 | Resource | URL |
 | --- | --- |
 | Website | https://spark-data.cn |
-| PyPI Python SDK | https://pypi.org/project/sparkdata/ |
+| PyPI Python SDK (`sparkdata`) | https://pypi.org/project/sparkdata/ |
+| Official Read-Only MCP Server (`sparkdata-mcp`) | https://pypi.org/project/sparkdata-mcp/ |
 | Open-Source Workbench (SparkData Studio) | https://github.com/sparkdata-cn/sparkdata-studio |
+| Contract & Adjustment Inspector (Keyless Tool) | https://spark-data.cn/en/tools/contract-inspector |
+| Service Status & Freshness Schedule | https://spark-data.cn/en/status |
 | LLM Handbook (Compact) | https://spark-data.cn/llms.txt |
 | LLM Full Capability Index (8 modules / 197 operations) | https://spark-data.cn/llms-full.txt |
 | OpenAPI 3.1 Specification | https://spark-data.cn/openapi.yaml |
