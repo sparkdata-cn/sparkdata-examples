@@ -1,6 +1,6 @@
 ---
 name: sparkdata-market-data
-description: Read-only workflow for connecting coding agents and personal Python quantitative scripts to SparkData structured A-share, index, and fund market data APIs. Covers keyless connectivity previews, the zero-dependency Python SDK, optional CLI setup, live catalog discovery, adjustment/PIT/null-handling safeguards, and RFC 9457 error routing.
+description: Read-only workflow for connecting coding agents and personal Python quantitative scripts to SparkData structured A-share, index, and fund market data APIs. Covers keyless connectivity previews, the official read-only MCP server (sparkdata-mcp), the zero-dependency Python SDK, optional CLI setup, live catalog discovery, adjustment/PIT/null-handling safeguards, and RFC 9457 error routing.
 ---
 
 # SparkData Market Data Workflow (Read-Only)
@@ -19,10 +19,15 @@ Use this skill when building or debugging personal quantitative backtests, post-
 ## 2. Choose the Right Access Path
 
 1. **10-second keyless connectivity check (No API key required)**:
-   - Install `pip install sparkdata` and verify connectivity with `SparkData().public_instruments()` and `SparkData().public_daily_bars("XSHG:000001")` (supports weak `ETag` / `304 Not Modified`).
+   - Install `pip install sparkdata` and verify connectivity with `SparkData().resolve_symbol("贵州茅台")`, `SparkData().public_instruments()`, and `SparkData().public_daily_bars("XSHG:000001")` (supports weak `ETag` / `304 Not Modified`).
    - For full-market queries, explicit price adjustments, or batch requests, direct the user to sign up for a free API key at `https://spark-data.cn/auth?mode=signup` and export `SPARKDATA_API_KEY`.
 
-2. **Python SDK (Default for backtesting & local storage)**:
+2. **Official Read-Only MCP Server (`sparkdata-mcp`, Recommended for MCP-Compatible AI Clients)**:
+   - Exposes **9 read-only market data tools** directly to Claude Code, Cursor, Windsurf, Cline, and other MCP clients with zero glue code.
+   - Guide the user to complete one-time website OAuth sign-in themselves: `uvx sparkdata-mcp login` (or `pip install sparkdata-mcp` followed by `python -m sparkdata_mcp login`; never complete browser OAuth on the user's behalf).
+   - Register `{"sparkdata": {"command": "uvx", "args": ["sparkdata-mcp"]}}` under `mcpServers` (or pass `env.SPARKDATA_API_KEY` in headless/container environments). Verify auth without billable calls via `uvx sparkdata-mcp auth status --check`. Details: `https://github.com/sparkdata-cn/sparkdata-mcp` and `https://spark-data.cn/en#integrations`.
+
+3. **Python SDK (Default for backtesting & local storage)**:
    - Install `pip install "sparkdata>=0.3.0"` (zero runtime dependencies) or `pip install "sparkdata[pandas]>=0.3.0"` for typed `DataFrame` output with `NaN` preserved.
    - Prefer high-level SDK methods with built-in pagination, range splitting, and `Retry-After` backoff:
      - One-step symbol disambiguation (keyless for public samples, full-market with key): `client.resolve_symbol("贵州茅台")`
@@ -41,7 +46,7 @@ Use this skill when building or debugging personal quantitative backtests, post-
      2. `client.operation_contract("<OperationId>")`
      3. `client.operation_rows("<OperationId>", params, as_df=True)` or `client.iter_operation(...)`
 
-3. **Standalone CLI (`sparkdata-cli`) for shell workflows**:
+4. **Standalone CLI (`sparkdata-cli`) for shell workflows**:
    - Check `sparkdata-cli --version` and `sparkdata-cli help --format json` (require CLI `>= 0.1.12` and `help_schema_version` `1.0`).
    - If missing or outdated, inspect OS/architecture and run the official checksum-verified standalone CLI installer (never auto-`sudo`):
      - macOS / Linux: `curl -fsSL https://spark-data.cn/install-cli.sh | sh`
@@ -69,9 +74,9 @@ Handle typed SDK exceptions (or `application/problem+json` `code` / `next_action
 - Concise AI manual (live tiers, limits & contracts): `https://spark-data.cn/llms.txt`
 - Full 8-module capability index: `https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 spec: `https://spark-data.cn/openapi.yaml`
-- Live pricing JSON (no auth): `https://spark-data.cn/v1/billing/pricing`
+- Live pricing JSON (no auth, current view): `https://spark-data.cn/v1/billing/pricing?view=current`
 - Online docs & tools: `https://spark-data.cn/en/api-reference`, `https://spark-data.cn/en/data`, `https://spark-data.cn/guides`, `https://spark-data.cn/en/tools/contract-inspector`, `https://spark-data.cn/en/status`
-- Official read-only MCP server: `https://pypi.org/project/sparkdata-mcp/`
+- Official read-only MCP server: `https://pypi.org/project/sparkdata-mcp/` · `https://github.com/sparkdata-cn/sparkdata-mcp`
 - Open-source local-first AI quant workbench (SparkData Studio): `https://github.com/sparkdata-cn/sparkdata-studio`
 
 Compatibility scripts under `scripts/` strictly forward to the installed official CLI and never store credentials or issue standalone HTTP requests.

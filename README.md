@@ -78,6 +78,37 @@ Verify canonical symbol resolution, adjustment rules, and unit envelopes online 
 
 ---
 
+## Official Read-Only MCP Server (`sparkdata-mcp`) Quick Setup
+
+To connect MCP-compatible AI clients (Claude Code, Cursor, Windsurf, Cline, etc.) directly to SparkData without writing glue scripts, use the official read-only MCP package **[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/)** (Apache-2.0, source: [github.com/sparkdata-cn/sparkdata-mcp](https://github.com/sparkdata-cn/sparkdata-mcp)). It exposes **9 read-only market data tools** plus a quickstart guide resource and supports website OAuth sign-in so plaintext API keys stay out of local JSON files:
+
+### Option 1: Website OAuth Sign-In (Recommended, No Plaintext Key in JSON)
+
+1. Authorize once from your terminal (or install via `pip install sparkdata-mcp` and run `python -m sparkdata_mcp login`):
+
+```bash
+uvx sparkdata-mcp login
+```
+
+2. Add the server entry to your client's `mcpServers` config:
+
+```json
+{
+  "mcpServers": {
+    "sparkdata": {
+      "command": "uvx",
+      "args": ["sparkdata-mcp"]
+    }
+  }
+}
+```
+
+### Option 2: Environment Variable Fallback (Headless / Container Environments)
+
+Supply `env.SPARKDATA_API_KEY` under `mcpServers.sparkdata` to inherit your account's active modules and rate tier. See [`sparkdata-mcp`](https://github.com/sparkdata-cn/sparkdata-mcp) and the interactive snippet generator at [spark-data.cn/en#integrations](https://spark-data.cn/en#integrations) for `--no-browser` and `auth status --check` flags.
+
+---
+
 ## Official Read-Only AI Agent Skill & Open Compatibility
 
 `agent-skill/sparkdata-market-data/` follows the open `SKILL.md` (YAML frontmatter + Markdown) format for mainstream LLMs, coding agents, and custom agent workflows supporting standard skills or Python / HTTP / CLI execution (such as Claude Code, Cursor, Antigravity, OpenClaw, Codex, Windsurf, Cline, WorkBuddy, and similar tools).
@@ -162,7 +193,7 @@ If you want a complete, local-first visual workbench built on top of SparkData r
 | --- | --- |
 | Website | https://spark-data.cn |
 | PyPI Python SDK (`sparkdata`) | https://pypi.org/project/sparkdata/ |
-| Official Read-Only MCP Server (`sparkdata-mcp`) | https://pypi.org/project/sparkdata-mcp/ |
+| Official Read-Only MCP Server (`sparkdata-mcp`) | [PyPI](https://pypi.org/project/sparkdata-mcp/) · [GitHub](https://github.com/sparkdata-cn/sparkdata-mcp) |
 | Open-Source Workbench (SparkData Studio) | https://github.com/sparkdata-cn/sparkdata-studio |
 | Contract & Adjustment Inspector (Keyless Tool) | https://spark-data.cn/en/tools/contract-inspector |
 | Service Status & Freshness Schedule | https://spark-data.cn/en/status |
@@ -172,7 +203,7 @@ If you want a complete, local-first visual workbench built on top of SparkData r
 | API Reference | https://spark-data.cn/en/api-reference |
 | Data Catalog | https://spark-data.cn/en/data |
 | Guides & Selection Handbook | https://spark-data.cn/guides |
-| Live Pricing & Rate Limits API | https://spark-data.cn/v1/billing/pricing |
+| Live Pricing & Rate Limits API (Current View) | https://spark-data.cn/v1/billing/pricing?view=current |
 
 ---
 

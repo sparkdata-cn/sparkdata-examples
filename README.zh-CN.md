@@ -68,6 +68,37 @@ with SparkData() as client:
 
 ---
 
+## 官方只读 MCP 服务（`sparkdata-mcp`）快速接入
+
+如果你希望在支持 MCP 协议的 AI 客户端（如 Claude Code、Cursor、Windsurf、Cline 等）中**零代码直连** SparkData，可直接使用官方开源只读 MCP 服务包 **[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/)**（Apache-2.0，源码仓库：[github.com/sparkdata-cn/sparkdata-mcp](https://github.com/sparkdata-cn/sparkdata-mcp)），内置 **9 个只读市场数据工具**与 1 份快速上手资源，并默认支持官网 OAuth 授权（无需在配置文件里保存明文 API Key）：
+
+### 方式一：官网 OAuth 免明文登录（推荐）
+
+1. 在终端完成一次官网授权登录（也支持先 `pip install sparkdata-mcp` 再运行 `python -m sparkdata_mcp login`）：
+
+```bash
+uvx sparkdata-mcp login
+```
+
+2. 在客户端 `mcpServers` 配置中加入：
+
+```json
+{
+  "mcpServers": {
+    "sparkdata": {
+      "command": "uvx",
+      "args": ["sparkdata-mcp"]
+    }
+  }
+}
+```
+
+### 方式二：通过环境变量鉴权（无浏览器/容器环境备选）
+
+在 `mcpServers.sparkdata` 中补充 `env.SPARKDATA_API_KEY` 即可自动沿用当前账户已生效的模块与速率档位；更多选项（`--no-browser`、`auth status --check` 等）见 [`sparkdata-mcp`](https://github.com/sparkdata-cn/sparkdata-mcp) 仓库与首页可视化配置面板 [spark-data.cn/#integrations](https://spark-data.cn/#integrations)。
+
+---
+
 ## 官方只读 AI Agent Skill 与开放兼容安装指引
 
 `agent-skill/sparkdata-market-data/` 遵循标准 `SKILL.md`（YAML Frontmatter + Markdown）开放格式，面向支持本地技能目录或标准 Python / HTTP / CLI 调用的主流大模型、Coding Agent 与自定义智能体工作流（如 Claude Code、Cursor、Antigravity、OpenClaw、Codex、Windsurf、Cline、WorkBuddy 等）。
@@ -152,7 +183,7 @@ sparkdata-cli help bars --format json
 | --- | --- |
 | 官方网站 | https://spark-data.cn |
 | PyPI Python SDK（`sparkdata`） | https://pypi.org/project/sparkdata/ |
-| 官方只读 MCP 服务（`sparkdata-mcp`） | https://pypi.org/project/sparkdata-mcp/ |
+| 官方只读 MCP 服务（`sparkdata-mcp`） | [PyPI](https://pypi.org/project/sparkdata-mcp/) · [GitHub](https://github.com/sparkdata-cn/sparkdata-mcp) |
 | 开源个人 AI 量化工作台（SparkData Studio） | https://github.com/sparkdata-cn/sparkdata-studio |
 | A 股复权口径与数据契约核验台（免登录） | https://spark-data.cn/tools/contract-inspector |
 | 服务状态与数据时效 | https://spark-data.cn/status |
@@ -162,7 +193,7 @@ sparkdata-cli help bars --format json
 | API 在线文档 | https://spark-data.cn/api-reference |
 | 数据目录 | https://spark-data.cn/data |
 | 量化接入与选型指南 | https://spark-data.cn/guides |
-| 实时计费与限额接口 | https://spark-data.cn/v1/billing/pricing |
+| 实时计费与限额接口（当前精简视图） | https://spark-data.cn/v1/billing/pricing?view=current |
 
 ---
 

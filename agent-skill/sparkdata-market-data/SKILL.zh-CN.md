@@ -1,6 +1,6 @@
 ---
 name: sparkdata-market-data
-description: 当用户需要为个人 A 股量化回测、盘后自动分析或投研脚本接入 SparkData 结构化市场数据时启用。覆盖免 Key 10 秒连通试跑、官方零依赖 Python SDK、独立 CLI 配置、动态契约自发现、复权/PIT/空值回测排坑及 RFC 9457 错误处理；严格只读、绝不触碰凭据明文或交易下单。
+description: 当用户需要为个人 A 股量化回测、盘后自动分析或投研脚本接入 SparkData 结构化市场数据时启用。覆盖免 Key 10 秒连通试跑、官方只读 MCP 服务（sparkdata-mcp）、零依赖 Python SDK、独立 CLI 配置、动态契约自发现、复权/PIT/空值回测排坑及 RFC 9457 错误处理；严格只读、绝不触碰凭据明文或交易下单。
 ---
 
 # SparkData 市场数据接入工作流（只读技能）
@@ -16,22 +16,29 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 - **人工接管边界**：凡涉及官网注册账号、网页 OAuth 授权、开通或续费订阅模块、创建/轮换 API Key、或系统提权操作，必须暂停并交由用户本人操作，严禁代办或绕过。
 - **动态契约优先，拒绝编造字段**：严禁凭记忆猜测接口名、参数名或字段单位；调用任何专题接口前，必须先通过官方目录接口或 CLI 自描述确认精确契约。
 
-## 2. 接入路径路由（按用户场景三选一）
+## 2. 接入路径路由（按用户场景四选一）
 
 1. **零门槛连通性试跑（无需 API Key）**：
-   - 当用户尚未注册或仅需验证网络连通时，先运行 `pip install sparkdata` 并调用免注册公开日线方法：
+   - 当用户尚未注册或仅需验证网络连通时，先运行 `pip install sparkdata` 并调用免注册代码消歧与公开日线方法：
      ```python
      from sparkdata import SparkData
 
      with SparkData() as client:
+         resolved = client.resolve_symbol("贵州茅台")
          whitelist = client.public_instruments()
          preview = client.public_daily_bars("XSHG:000001")
-         print("示例标的数量:", len(whitelist.get("instruments", [])))
+         print("消歧结果:", resolved.get("resolved_instrument_id"), "| 示例数:", len(whitelist.get("instruments", [])))
          print("上证指数日线行数:", len(preview.get("bars", [])), "ETag:", preview.get("etag"))
      ```
    - 公开试查支持弱 `ETag` / `If-None-Match`（命中 `304` 不消耗匿名配额）。如需查询全市场标的、前/后复权或批量拉取，引导用户在 `https://spark-data.cn/auth?mode=signup` 注册领取免费版 API Key 并写入环境变量 `SPARKDATA_API_KEY`。
 
-2. **Python 量化回测与本地同步（推荐默认路径）**：
+2. **兼容 MCP 协议的 AI 客户端直连（官方只读 `sparkdata-mcp`，推荐免明文 Key）**：
+   - 适合在 Claude Code、Cursor、Windsurf、Cline 等支持 MCP 协议的客户端中零代码调用 **9 个只读市场数据工具**；
+   - 引导用户本人在终端完成一次官网 OAuth 授权登录：`uvx sparkdata-mcp login`（或先 `pip install sparkdata-mcp` 后运行 `python -m sparkdata_mcp login`；严禁代用户完成浏览器授权）；
+   - 在客户端 `mcpServers` 中配置 `{"sparkdata": {"command": "uvx", "args": ["sparkdata-mcp"]}}`（无头/容器环境可改用 `env.SPARKDATA_API_KEY`）；
+   - 验活命令：`uvx sparkdata-mcp auth status --check`（零计费），更多参数见 `https://github.com/sparkdata-cn/sparkdata-mcp` 与 `https://spark-data.cn/#integrations`。
+
+3. **Python 量化回测与本地同步（推荐默认编程路径）**：
    - 安装官方零依赖包：`pip install "sparkdata>=0.3.0"`（需要类型化 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]>=0.3.0"`）。
    - 优先使用高层 SDK 方法（内置自动分页、超长日期分段与 `Retry-After` 退避）：
      - 一步证券代码消歧（免 Key 支持公开池，带 Key 支持全市场）：`client.resolve_symbol("贵州茅台")`
@@ -50,7 +57,7 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
      2. 读取精确参数与单位：`client.operation_contract("<OperationId>")`
      3. 拉取数据：`client.operation_rows("<OperationId>", params, as_df=True)` 或长周期迭代 `client.iter_operation(...)`
 
-3. **命令行脚本与无 Python 环境（官方 `sparkdata-cli`）**：
+4. **命令行脚本与无 Python 环境（官方 `sparkdata-cli`）**：
    - 在 `PATH` 或 `~/.sparkdata/bin/` 检查 `sparkdata-cli --version` 与 `sparkdata-cli help --format json`（要求 CLI `>= 0.1.12`、`help_schema_version == "1.0"`）。
    - 缺失或版本过旧时，先确认操作系统与 CPU 架构，再使用官方独立 CLI 安装器（自动校验 SHA-256，不自动使用 `sudo`）：
      - macOS / Linux：`curl -fsSL https://spark-data.cn/install-cli.sh | sh`
@@ -83,9 +90,9 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 - AI 精简接入手册（实时额度、计费与协议契约）：`https://spark-data.cn/llms.txt`
 - 完整 8 大模块业务能力索引：`https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 规范：`https://spark-data.cn/openapi.yaml`
-- 实时计费与配额目录（免鉴权 JSON）：`https://spark-data.cn/v1/billing/pricing`
+- 实时计费与配额目录（免鉴权当前精简视图 JSON）：`https://spark-data.cn/v1/billing/pricing?view=current`
 - 在线文档与在线核验工具：`https://spark-data.cn/api-reference`、`https://spark-data.cn/data`、`https://spark-data.cn/guides`、`https://spark-data.cn/tools/contract-inspector`、`https://spark-data.cn/status`
-- 官方只读 MCP 服务：`https://pypi.org/project/sparkdata-mcp/`
+- 官方只读 MCP 服务：`https://pypi.org/project/sparkdata-mcp/` · `https://github.com/sparkdata-cn/sparkdata-mcp`
 - 开源本地个人 AI 量化与回测工作台（SparkData Studio）：`https://github.com/sparkdata-cn/sparkdata-studio`
 
 `scripts/` 目录下的兼容脚本仅转发至已安装的官方 CLI，不独立存储密钥或发起 HTTP 请求。

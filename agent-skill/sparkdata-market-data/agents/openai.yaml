@@ -1,4 +1,4 @@
 interface:
   display_name: "SparkData Market Data"
-  short_description: "Read-only A-share market data workflow for Python SDK, CLI, and live /llms.txt contracts"
-  default_prompt: "Use $sparkdata-market-data to connect read-only SparkData market data safely via the official Python SDK or CLI. Read live schemas from the public catalog API or https://spark-data.cn/llms.txt, keep API keys strictly in environment variables, and follow explicit adjustment and null-preservation rules."
+  short_description: "Read-only A-share market data workflow for MCP, Python SDK, CLI, and live /llms.txt contracts"
+  default_prompt: "Use $sparkdata-market-data to connect read-only SparkData market data safely via the official MCP server (sparkdata-mcp), Python SDK, or CLI. Read live schemas from the public catalog API or https://spark-data.cn/llms.txt, keep credentials out of source files, and follow explicit adjustment and null-preservation rules."

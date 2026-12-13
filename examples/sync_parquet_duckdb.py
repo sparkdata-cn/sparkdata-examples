@@ -68,4 +68,4 @@ if __name__ == "__main__":
         end="2025-12-31",
         adjustment="backward",
     )
-    query_with_duckdb(str(parquet_path.parent / "*.parquet"))
+    query_with_duckdb((parquet_path.parent / "*.parquet").as_posix())
