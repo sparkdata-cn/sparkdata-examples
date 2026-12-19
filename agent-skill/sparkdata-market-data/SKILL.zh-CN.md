@@ -1,6 +1,6 @@
 ---
 name: sparkdata-market-data
-description: 当用户需要为个人 A 股量化回测、盘后自动分析或投研脚本接入 SparkData 结构化市场数据时启用。覆盖免 Key 10 秒连通试跑、官方只读 MCP 服务（sparkdata-mcp）、零依赖 Python SDK、独立 CLI 配置、动态契约自发现、复权/PIT/空值回测排坑及 RFC 9457 错误处理；严格只读、绝不触碰凭据明文或交易下单。
+description: 当用户需要为个人 A 股量化回测、盘后自动分析或投研脚本接入 SparkData 结构化市场数据时启用。覆盖零安装托管式只读 HTTP MCP（https://spark-data.cn/mcp，免 Key 可试 4 公开工具，Bearer 全 9 工具）、本地 sparkdata-mcp 备选包、免 Key 10 秒 Python 试跑、零依赖 Python SDK、独立 CLI 配置、动态契约自发现、复权/PIT/空值回测排坑及 RFC 9457 错误处理；严格只读、绝不触碰凭据明文或交易下单。
 ---
 
 # SparkData 市场数据接入工作流（只读技能）
@@ -18,8 +18,14 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 
 ## 2. 接入路径路由（按用户场景四选一）
 
-1. **零门槛连通性试跑（无需 API Key）**：
-   - 当用户尚未注册或仅需验证网络连通时，先运行 `pip install sparkdata` 并调用免注册代码消歧与公开日线方法：
+1. **托管式只读 HTTP MCP（`https://spark-data.cn/mcp`，MCP 兼容客户端推荐方式一 · 零安装）**：
+   - 无状态 Streamable HTTP / JSON-RPC 2.0 端点，内置 **9 个只读市场数据工具**（均声明 `readOnlyHint=true, destructiveHint=false`）与 1 份内置防幻觉指南资源 `sparkdata://guide/quickstart`（单次上限 `200` 行 / `256 KiB`）；
+   - **免 Key 零配置试查（4 个公开工具立即可用）**：配置 `{"mcpServers": {"sparkdata": {"type": "http", "url": "https://spark-data.cn/mcp"}}}` 即可调用 `resolve_symbol`、`preview_public_daily_bars`、`search_data_catalog`、`describe_operation`；
+   - **带凭据完整只读模式（解锁全部 9 个工具）**：补充 `"headers": {"Authorization": "Bearer ${SPARKDATA_API_KEY}"}`（切勿带浏览器 Cookie 访问 `/mcp`，严禁在对话或 Git 中出现明文密钥）；未领免费 Key 时引导用户自行前往 `https://spark-data.cn/auth?mode=signup` 注册；
+   - **本地开源 MCP 包备选（`sparkdata-mcp`，stdio + 官网 OAuth）**：如偏好本地运行且免明文配置 Key，引导用户本人运行 `uvx sparkdata-mcp login` 并在 `mcpServers` 中配置 `{"sparkdata": {"command": "uvx", "args": ["sparkdata-mcp"]}}`（无头/容器环境可改用 `env.SPARKDATA_API_KEY`，零计费验活 `uvx sparkdata-mcp auth status --check`），详见 `https://github.com/sparkdata-cn/sparkdata-mcp` 与 `https://spark-data.cn/#integrations`。
+
+2. **零门槛 Python 连通性试跑（无需 API Key）**：
+   - 当用户尚未注册或仅需在 Python 中验证连通时，先运行 `pip install sparkdata` 并调用免注册代码消歧与公开日线方法：
      ```python
      from sparkdata import SparkData
 
@@ -31,12 +37,6 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
          print("上证指数日线行数:", len(preview.get("bars", [])), "ETag:", preview.get("etag"))
      ```
    - 公开试查支持弱 `ETag` / `If-None-Match`（命中 `304` 不消耗匿名配额）。如需查询全市场标的、前/后复权或批量拉取，引导用户在 `https://spark-data.cn/auth?mode=signup` 注册领取免费版 API Key 并写入环境变量 `SPARKDATA_API_KEY`。
-
-2. **兼容 MCP 协议的 AI 客户端直连（官方只读 `sparkdata-mcp`，推荐免明文 Key）**：
-   - 适合在 Claude Code、Cursor、Windsurf、Cline 等支持 MCP 协议的客户端中零代码调用 **9 个只读市场数据工具**；
-   - 引导用户本人在终端完成一次官网 OAuth 授权登录：`uvx sparkdata-mcp login`（或先 `pip install sparkdata-mcp` 后运行 `python -m sparkdata_mcp login`；严禁代用户完成浏览器授权）；
-   - 在客户端 `mcpServers` 中配置 `{"sparkdata": {"command": "uvx", "args": ["sparkdata-mcp"]}}`（无头/容器环境可改用 `env.SPARKDATA_API_KEY`）；
-   - 验活命令：`uvx sparkdata-mcp auth status --check`（零计费），更多参数见 `https://github.com/sparkdata-cn/sparkdata-mcp` 与 `https://spark-data.cn/#integrations`。
 
 3. **Python 量化回测与本地同步（推荐默认编程路径）**：
    - 安装官方零依赖包：`pip install "sparkdata>=0.3.0"`（需要类型化 `DataFrame` 输出时安装 `pip install "sparkdata[pandas]>=0.3.0"`）。
@@ -71,7 +71,7 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 2. **缺失值严禁静默填 `0`**：SparkData 与 `sparkdata[pandas]` 严格保留 `null` / `NaN`；编写统计或因子脚本时必须显式区分缺测/停牌与真实零值，严禁无条件 `fillna(0)`。
 3. **财报按实际公告披露日对齐（PIT）**：回测中禁止直接用财报报告期（如年末 `12-31`）作为信号可见日，必须联合披露日接口以实际公告日作为初始生效时点，并注意区分原始披露与后续会计重述，消除前视偏差。
 4. **防幸存者偏差与正确传参**：按历史调仓日调用 `index_constituents(..., end_date=...)` 还原当时真实成分股与权重；调用行业分类与行业资金流专题接口时，申万标准采用 **SW2021**，优先传入 **6 位申万行业代码**（如 `480000`，可先由 `belong_industry()` 获取）以避免跨标准中文重名报错；调用专题接口前务必核对契约中标注的金额与成交量单位（规范化 `/v1/market-data/*` 统一为股与人民币元；部分专题接口采用万元/万股，按契约说明显式换算）。
-5. **时间戳与日内分时边界**：带 `Z` 后缀的时间戳严格为 UTC 零时区，交易日按交易所当地日期（`Asia/Shanghai`）；日内分时专题接口按 `Asia/Shanghai` 归一交易日，非交易日或开盘前暂无当日成交时返回空列表 `[]`，切勿将空列表误判为价格 `0`。
+5. **时间戳与日内分时边界**：带 `Z` 后缀的时间戳严格为 UTC 零时区，交易日按交易所当地日期（`Asia/Shanghai`）；日内分时专题接口必填 `endTime`（`YYYY-MM-DD`、`YYYYMMDD` 或带时区 RFC 3339）并按 `Asia/Shanghai` 归一交易日，非交易日或开盘前暂无当日成交时返回空列表 `[]`，切勿将空列表误判为价格 `0`。
 6. **大跨度数据优先本地落盘**：多年多标的回测数据建议增量同步至本地 Parquet / DuckDB / SQLite，避免重复拉取历史区间；单次请求严守当前账号档位的单批标的数上限。
 
 ## 4. RFC 9457 错误分流与退避规范
@@ -80,19 +80,20 @@ description: 当用户需要为个人 A 股量化回测、盘后自动分析或�
 
 | 异常 / 状态码 | 原因 | Agent 必须执行的动作 |
 | --- | --- | --- |
-| `AuthenticationError`（401） | 未配置、过期或已吊销 Key | 停止重试；提示用户检查环境变量 `SPARKDATA_API_KEY` 或在 `https://spark-data.cn/console/api-keys` 生成新 Key |
-| `FeatureNotPurchasedError`（403） | 目标接口所属模块尚未开通 | 严禁循环重试；向用户明确说明缺少的 `.module` 与 `.upgrade_url`（`https://spark-data.cn/plans`），由用户自行决定是否开通 |
+| `AuthenticationError`（401） | 未配置、过期或已吊销 Key | 停止重试；提示用户检查环境变量 `SPARKDATA_API_KEY` 或在 `https://spark-data.cn/console/api-keys` 生成新 Key（切勿带浏览器 Cookie 访问 `/mcp`） |
+| `FeatureNotPurchasedError`（403） | 目标接口所属模块尚未开通 | 严禁循环重试；向用户明确说明缺少的 `.module` 与 `.upgrade_url`（`https://spark-data.cn/plans?product=module:<code>`），由用户自行决定是否开通 |
 | `RateLimitError`（429） | 触发分钟级 RPM 或匿名日限额 | 严格按 `.retry_after` / `Retry-After` 等待后再重试，严禁绕过或并发猛刷；匿名限额触顶时引导注册免费 Key |
-| `QuotaExceededError` / `400 invalid_parameter` | 参数格式错误或超出单批标的数上限 | 读取错误信息中的参数提示或拆分批次后至多修正重试一次；不可盲目死循环 |
+| `ValidationError`（400 `invalid_parameter` / `batch_too_large`）或 `QuotaExceededError` | 参数格式错误或超出单批标的数/配额上限 | 读取错误信息中的参数提示或拆分批次后至多修正重试一次；不可盲目死循环 |
 
 ## 5. 官方实时参考入口（动态获取实时契约）
 
+- 托管式只读 HTTP MCP（零安装直连）：`https://spark-data.cn/mcp`
 - AI 精简接入手册（实时额度、计费与协议契约）：`https://spark-data.cn/llms.txt`
 - 完整 8 大模块业务能力索引：`https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 规范：`https://spark-data.cn/openapi.yaml`
 - 实时计费与配额目录（免鉴权当前精简视图 JSON）：`https://spark-data.cn/v1/billing/pricing?view=current`
 - 在线文档与在线核验工具：`https://spark-data.cn/api-reference`、`https://spark-data.cn/data`、`https://spark-data.cn/guides`、`https://spark-data.cn/tools/contract-inspector`、`https://spark-data.cn/status`
-- 官方只读 MCP 服务：`https://pypi.org/project/sparkdata-mcp/` · `https://github.com/sparkdata-cn/sparkdata-mcp`
+- 本地开源只读 MCP 包：`https://pypi.org/project/sparkdata-mcp/` · `https://github.com/sparkdata-cn/sparkdata-mcp`
 - 开源本地个人 AI 量化与回测工作台（SparkData Studio）：`https://github.com/sparkdata-cn/sparkdata-studio`
 
 `scripts/` 目录下的兼容脚本仅转发至已安装的官方 CLI，不独立存储密钥或发起 HTTP 请求。

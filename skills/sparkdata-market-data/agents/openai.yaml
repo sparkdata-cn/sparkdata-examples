@@ -1,0 +1,4 @@
+interface:
+  display_name: "SparkData Market Data"
+  short_description: "Zero-install read-only A-share market data workflow via hosted HTTP MCP (https://spark-data.cn/mcp), Python SDK, and live /llms.txt contracts"
+  default_prompt: "Use $sparkdata-market-data to connect read-only SparkData market data via the hosted HTTP MCP endpoint (https://spark-data.cn/mcp; 4 keyless public tools or Bearer token for all 9 tools), or switch to the Python SDK for multi-year backtests. Read live schemas first, keep credentials out of source files, and follow explicit adjustment, PIT, and null-preservation rules."

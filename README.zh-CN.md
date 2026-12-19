@@ -17,7 +17,7 @@
   - 显式指定复权口径（`raw` / `forward` / `backward`），每条记录均回传实际应用的 `adjustment` 字段；免登录即可在 [复权口径与数据契约核验台](https://spark-data.cn/tools/contract-inspector) 在线核验；
   - 缺失值严格保留为 `null` / `NaN`，绝不静默填 `0`；
   - 基于 RFC 9457 的细粒度异常子类（`AuthenticationError`、`FeatureNotPurchasedError`、`QuotaExceededError`、`RateLimitError`），内置 `Retry-After` 退避重试。
-- **面向 AI Agent 的机器可读契约、官方只读 Skill 与 MCP**：直接提供 [`/llms.txt`](https://spark-data.cn/llms.txt)、[`/llms-full.txt`](https://spark-data.cn/llms-full.txt)、[`/openapi.yaml`](https://spark-data.cn/openapi.yaml)、官方只读 `SKILL.md`、[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/) 服务与独立 `sparkdata-cli`。
+- **面向 AI Agent 的托管式只读 HTTP MCP、机器可读契约与官方 Skill**：提供零安装直连的托管式只读 HTTP MCP 端点 [`https://spark-data.cn/mcp`](https://spark-data.cn/mcp)（免 Key 可试 4 个公开工具，配 Bearer 凭据解锁全 9 个只读工具）、实时动态 [`/llms.txt`](https://spark-data.cn/llms.txt) / [`/llms-full.txt`](https://spark-data.cn/llms-full.txt) / [`/openapi.yaml`](https://spark-data.cn/openapi.yaml)、支持 `npx skills add` 的零脚本官方只读 `SKILL.md`、本地开源 [`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/) 包与独立 `sparkdata-cli`。
 
 ---
 
@@ -64,15 +64,51 @@ with SparkData() as client:
 | [`examples/sync_parquet_duckdb.py`](examples/sync_parquet_duckdb.py) | 显式后复权（`backward`）导出 Parquet + DuckDB 零拷贝统计查询 | 是 |
 | [`examples/sync_sqlite.py`](examples/sync_sqlite.py) | 幂等增量同步日线至 SQLite（严格保留 `NULL`，不填 `0`） | 是 |
 | [`examples/catalog_and_adjustment_check.py`](examples/catalog_and_adjustment_check.py) | 动态检索开放目录 + 实测 `raw` / `backward` 复权回传与空值保留 | 第 1 段否 / 第 2 段是 |
-| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.zh-CN.md) | 官方只读市场数据 Agent Skill（覆盖免 Key 试跑、Python SDK、独立 CLI、动态契约自发现、回测排坑与 RFC 9457 错误分流）及 CLI 转发脚本 | 试跑否 / 全量按需 |
+| [`skills/sparkdata-market-data/`](skills/sparkdata-market-data/SKILL.zh-CN.md) | 零本地脚本官方只读 Agent Skill（托管式 HTTP MCP `https://spark-data.cn/mcp`），支持 `npx skills add`（兼容 `skills.sh`） | 试跑否 / 全量按需 |
+| [`agent-skill/sparkdata-market-data/`](agent-skill/sparkdata-market-data/SKILL.zh-CN.md) | 兼容旧路径完整版只读 Agent Skill（托管式 HTTP MCP + 本地 `sparkdata-mcp` + Python SDK + 独立 CLI 转发脚本） | 试跑否 / 全量按需 |
 
 ---
 
-## 官方只读 MCP 服务（`sparkdata-mcp`）快速接入
+## 官方只读 MCP 快速接入
 
-如果你希望在支持 MCP 协议的 AI 客户端（如 Claude Code、Cursor、Windsurf、Cline 等）中**零代码直连** SparkData，可直接使用官方开源只读 MCP 服务包 **[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/)**（Apache-2.0，源码仓库：[github.com/sparkdata-cn/sparkdata-mcp](https://github.com/sparkdata-cn/sparkdata-mcp)），内置 **9 个只读市场数据工具**与 1 份快速上手资源，并默认支持官网 OAuth 授权（无需在配置文件里保存明文 API Key）：
+在支持 MCP 协议的 AI 客户端中可**零胶水代码直连** SparkData，统一提供 **9 个只读市场数据工具**（均声明 `readOnlyHint=true, destructiveHint=false`）与 1 份内置防幻觉指南资源 `sparkdata://guide/quickstart`：
 
-### 方式一：官网 OAuth 免明文登录（推荐）
+### 方式一：托管式只读 HTTP MCP（推荐 · 零安装 · 免 Key 可试）
+
+直接填入主站规范端点 **`https://spark-data.cn/mcp`**（无状态 Streamable HTTP / JSON-RPC 2.0，单次上限 `200` 行 / `256 KiB` 安全裁剪），无需在本地安装 Python 或 `uv`：
+
+- **免 Key 零配置试查（4 个公开只读工具立即可用）**：`resolve_symbol`、`preview_public_daily_bars`、`search_data_catalog`、`describe_operation` 与 `sparkdata://guide/quickstart`。
+
+```json
+{
+  "mcpServers": {
+    "sparkdata": {
+      "type": "http",
+      "url": "https://spark-data.cn/mcp"
+    }
+  }
+}
+```
+
+- **带凭据完整只读模式（解锁全部 9 个只读工具）**：解锁 `get_latest_quotes`、`get_market_bars`、`get_index_constituents`、`get_stock_industry` 与 `query_operation`（可在 [spark-data.cn/auth?mode=signup](https://spark-data.cn/auth?mode=signup) 领取免费版 API Key，切勿在聊天或 Git 中写入明文密钥）：
+
+```json
+{
+  "mcpServers": {
+    "sparkdata": {
+      "type": "http",
+      "url": "https://spark-data.cn/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPARKDATA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+### 方式二：本地开源 MCP 包（`sparkdata-mcp`，stdio + 官网 OAuth 备选）
+
+如果偏好本地 stdio 运行并通过官网 OAuth 免明文登录（配置文件中无需写入 API Key），可选用官方开源只读包 **[`sparkdata-mcp`](https://pypi.org/project/sparkdata-mcp/)**（Apache-2.0，源码仓库：[github.com/sparkdata-cn/sparkdata-mcp](https://github.com/sparkdata-cn/sparkdata-mcp)）：
 
 1. 在终端完成一次官网授权登录（也支持先 `pip install sparkdata-mcp` 再运行 `python -m sparkdata_mcp login`）：
 
@@ -80,7 +116,7 @@ with SparkData() as client:
 uvx sparkdata-mcp login
 ```
 
-2. 在客户端 `mcpServers` 配置中加入：
+2. 在客户端 `mcpServers` 配置中加入（无头/容器环境可改用 `env.SPARKDATA_API_KEY`）：
 
 ```json
 {
@@ -93,19 +129,23 @@ uvx sparkdata-mcp login
 }
 ```
 
-### 方式二：通过环境变量鉴权（无浏览器/容器环境备选）
-
-在 `mcpServers.sparkdata` 中补充 `env.SPARKDATA_API_KEY` 即可自动沿用当前账户已生效的模块与速率档位；更多选项（`--no-browser`、`auth status --check` 等）见 [`sparkdata-mcp`](https://github.com/sparkdata-cn/sparkdata-mcp) 仓库与首页可视化配置面板 [spark-data.cn/#integrations](https://spark-data.cn/#integrations)。
+更多可视化配置片段、一键复制给 Agent 提示词以及 `--no-browser`、`auth status --check` 参数，见首页接入区 [spark-data.cn/#integrations](https://spark-data.cn/#integrations)。
 
 ---
 
 ## 官方只读 AI Agent Skill 与开放兼容安装指引
 
-`agent-skill/sparkdata-market-data/` 遵循标准 `SKILL.md`（YAML Frontmatter + Markdown）开放格式，面向支持本地技能目录或标准 Python / HTTP / CLI 调用的主流大模型、Coding Agent 与自定义智能体工作流（如 Claude Code、Cursor、Antigravity、OpenClaw、Codex、Windsurf、Cline、WorkBuddy 等）。
+本仓库在标准目录 `skills/sparkdata-market-data/` 提供遵循开放 `SKILL.md` 规范的**零本地脚本、托管式 HTTP MCP 只读技能**，并继续保留 `agent-skill/sparkdata-market-data/`（含 Python SDK 与 CLI 兼容脚本）以保持旧路径兼容。
 
-### 1. 手动复制到本地技能目录（常见路径参考）
+### 1. 一键安装（兼容 `skills.sh` · 推荐）
 
-将 `agent-skill/sparkdata-market-data/` 整个目录复制到所用工具对应的技能目录，即可按智能体习惯触发 `sparkdata-market-data`：
+```bash
+npx skills add sparkdata-cn/sparkdata-examples --skill sparkdata-market-data
+```
+
+### 2. 手动复制到本地技能目录（常见路径参考）
+
+将 `skills/sparkdata-market-data/`（纯托管 HTTP MCP，无本地脚本）或 `agent-skill/sparkdata-market-data/`（含 Python SDK 与 CLI 转发脚本）复制到所用工具对应的技能目录，即可触发 `sparkdata-market-data`：
 
 | 常见智能体 / 编辑器 | 参考技能目录路径 |
 | --- | --- |
@@ -182,8 +222,9 @@ sparkdata-cli help bars --format json
 | 入口 | 地址 |
 | --- | --- |
 | 官方网站 | https://spark-data.cn |
+| 托管式只读 HTTP MCP（零安装直连） | https://spark-data.cn/mcp |
 | PyPI Python SDK（`sparkdata`） | https://pypi.org/project/sparkdata/ |
-| 官方只读 MCP 服务（`sparkdata-mcp`） | [PyPI](https://pypi.org/project/sparkdata-mcp/) · [GitHub](https://github.com/sparkdata-cn/sparkdata-mcp) |
+| 本地开源只读 MCP 包（`sparkdata-mcp`） | [PyPI](https://pypi.org/project/sparkdata-mcp/) · [GitHub](https://github.com/sparkdata-cn/sparkdata-mcp) |
 | 开源个人 AI 量化工作台（SparkData Studio） | https://github.com/sparkdata-cn/sparkdata-studio |
 | A 股复权口径与数据契约核验台（免登录） | https://spark-data.cn/tools/contract-inspector |
 | 服务状态与数据时效 | https://spark-data.cn/status |
