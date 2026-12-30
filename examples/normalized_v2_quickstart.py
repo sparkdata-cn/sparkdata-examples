@@ -1,15 +1,16 @@
-"""Normalized v2 semantic layer & symbol resolution quickstart (sparkdata>=0.3.0).
+"""Normalized v2 semantic layer & symbol resolution quickstart (sparkdata>=0.3.3).
 
 Part 1 (symbol resolution) requires NO API key for public sample instruments
 (setting SPARKDATA_API_KEY automatically unlocks full-market resolution).
-Part 2 demonstrates the v0.3.0 normalized semantic helpers returning canonical
-instrument IDs, snake_case columns, and explicit CNY / share units:
+Part 2 demonstrates the normalized `/v2/*` semantic helpers in memory, returning
+canonical instrument IDs, snake_case columns, and explicit CNY / share units:
 - normalized_capital_flow()  -> /v2/flows/capital-daily (suspension pseudo-zeros cleaned to NaN)
 - normalized_valuation()     -> /v2/fundamentals/valuation-daily (market cap in CNY, shares in shares)
-- normalized_financial_pit() -> /v2/fundamentals/financial-pit (aligned by actual announcement date)
+- normalized_financial_pit() -> /v2/fundamentals/financial-pit (aligned by actual announcement date;
+  v0.3.3 aligns consolidated total_liabilities_cny & total_equity_cny mapping)
 
 Usage:
-    pip install "sparkdata[pandas]>=0.3.0"
+    pip install "sparkdata[pandas]>=0.3.3"
     export SPARKDATA_API_KEY="your_api_key"
     python examples/normalized_v2_quickstart.py
 """
@@ -18,7 +19,14 @@ from __future__ import annotations
 
 import os
 
-from sparkdata import FeatureNotPurchasedError, SparkData, SparkDataError
+from sparkdata import (
+    FeatureNotPurchasedError,
+    QuotaExceededError,
+    RateLimitError,
+    ServerError,
+    SparkData,
+    SparkDataError,
+)
 
 
 def main() -> None:
@@ -87,7 +95,11 @@ def main() -> None:
             print("\n[normalized_capital_flow | scope=industry (SW2021 480000)] tail:")
             print(industry_flow[ind_cols].tail(3).to_string(index=False))
         except FeatureNotPurchasedError as err:
-            print(f"[skip capital flow] module not enabled ({err.module}): {err.upgrade_url}")
+            print(f"[skip capital flow] module not enabled ({err.module}): {err.upgrade_url or 'https://spark-data.cn/plans'}")
+        except (QuotaExceededError, RateLimitError) as err:
+            print(f"[capital flow limit] ({err.status} / {err.code}): {err}")
+        except ServerError as err:
+            print(f"[capital flow service error] ({err.status} / {err.code}): {err}")
         except SparkDataError as err:
             print(f"[capital flow error] ({err.status} / {err.code}): {err}")
 
@@ -114,7 +126,11 @@ def main() -> None:
             print("\n[normalized_valuation] tail:")
             print(valuation[val_cols].tail(3).to_string(index=False))
         except FeatureNotPurchasedError as err:
-            print(f"[skip valuation] module not enabled ({err.module}): {err.upgrade_url}")
+            print(f"[skip valuation] module not enabled ({err.module}): {err.upgrade_url or 'https://spark-data.cn/plans'}")
+        except (QuotaExceededError, RateLimitError) as err:
+            print(f"[valuation limit] ({err.status} / {err.code}): {err}")
+        except ServerError as err:
+            print(f"[valuation service error] ({err.status} / {err.code}): {err}")
         except SparkDataError as err:
             print(f"[valuation error] ({err.status} / {err.code}): {err}")
 
@@ -137,13 +153,19 @@ def main() -> None:
                     "view",
                     "revenue_cny",
                     "net_profit_parent_cny",
+                    "total_liabilities_cny",
+                    "total_equity_cny",
                 )
                 if c in pit_fin.columns
             ]
             print("\n[normalized_financial_pit | view=first_announced, as_of=2026-04-30]:")
             print(pit_fin[pit_cols].tail(4).to_string(index=False))
         except FeatureNotPurchasedError as err:
-            print(f"[skip financial PIT] module not enabled ({err.module}): {err.upgrade_url}")
+            print(f"[skip financial PIT] module not enabled ({err.module}): {err.upgrade_url or 'https://spark-data.cn/plans'}")
+        except (QuotaExceededError, RateLimitError) as err:
+            print(f"[financial PIT limit] ({err.status} / {err.code}): {err}")
+        except ServerError as err:
+            print(f"[financial PIT service error] ({err.status} / {err.code}): {err}")
         except SparkDataError as err:
             print(f"[financial PIT error] ({err.status} / {err.code}): {err}")
 

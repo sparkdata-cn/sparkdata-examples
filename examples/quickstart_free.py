@@ -4,7 +4,7 @@ Fetches the public instrument list and recent daily OHLCV bars for the
 Shanghai Composite Index (XSHG:000001).
 
 Usage:
-    pip install sparkdata
+    pip install "sparkdata>=0.3.3"
     python examples/quickstart_free.py
 """
 

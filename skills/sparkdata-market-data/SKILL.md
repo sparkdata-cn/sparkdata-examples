@@ -1,6 +1,6 @@
 ---
 name: sparkdata-market-data
-description: Zero-install read-only workflow for connecting AI agents to SparkData structured A-share, index, and mutual fund market data via the hosted Streamable HTTP MCP endpoint (https://spark-data.cn/mcp). Try 4 public discovery and preview tools with no API key, or attach a Bearer token from environment secrets for 9 read-only tools across 8 modules (197 launched operations). Strictly read-only, zero local scripts, no trading execution or investment advice.
+description: Zero-install read-only workflow for connecting AI agents to SparkData structured A-share, index, and mutual fund market data via the hosted Streamable HTTP MCP endpoint (https://spark-data.cn/mcp). Try 4 public discovery and preview tools with no API key, or attach a Bearer token from environment secrets for 9 read-only tools across 8 modules (197 launched operations). Strictly read-only, zero local scripts, online API-as-a-Service (no persistent local DB), no trading execution or investment advice.
 ---
 
 # SparkData Market Data (Hosted Read-Only HTTP MCP)
@@ -11,9 +11,10 @@ Use this skill to connect any MCP-compatible AI agent or personal quantitative w
 
 ---
 
-## 1. Security & Read-Only Guardrails
+## 1. Security, License & Read-Only Guardrails
 
-- **Strictly read-only**: Market data retrieval and local data engineering only. Never place trades, automate brokerage execution, or provide investment advice.
+- **Strictly read-only**: Market data retrieval and in-memory analysis only. Never place trades, automate brokerage execution, or provide investment advice.
+- **Online API-as-a-Service boundary**: Standard SparkData subscriptions allow single-run in-memory or temporary processing only (released at task completion or within 24 hours per record, whichever comes first). Do not generate persistent local database archival pipelines (e.g., long-term Parquet/SQLite dumps) unless the user holds a separate enterprise offline license. See `https://spark-data.cn/en/legal/terms#data-license`.
 - **Zero local scripts & strict secret isolation**: This skill directory ships no executable scripts or piped remote installers. Pass credentials exclusively via client secrets or the `SPARKDATA_API_KEY` environment variable in the HTTP `Authorization: Bearer` header. Never ask users to paste plaintext keys in chat, logs, source files, or Git repositories.
 - **Human-in-the-loop boundary**: Always pause and let the user perform sign-up, API key creation/rotation, browser OAuth consent, or plan upgrades directly in their browser.
 - **Live contracts first**: Never guess operation IDs, parameter names, or units from memory. Always inspect live schemas before querying.
@@ -71,7 +72,7 @@ Use this skill to connect any MCP-compatible AI agent or personal quantitative w
 ## 3. Standard 3-Step Anti-Hallucination Workflow
 
 1. **Resolve first**: Call `resolve_symbol` whenever given a Chinese short name or bare 6-digit code.
-2. **Verify schema & units**: Before `query_operation`, inspect exact parameter casing, required fields (e.g., `endTime` for `intraday` operations), and units (`CNY`/shares vs. `10k_CNY`/`10k_shares`) via `search_data_catalog` + `describe_operation`.
+2. **Verify schema & units**: Before `query_operation`, inspect exact parameter casing, required fields (e.g., `endTime` for `intraday` operations, which currently accept at most **5 symbols per batch** under Intraday Standard), and units (`CNY`/shares vs. `10k_CNY`/`10k_shares`) via `search_data_catalog` + `describe_operation`.
 3. **Check `contract_meta`**: Always read `currency`, `units`, `adjustment`, `pit_note`, `date_range`, and `truncated`:
    - Pass explicit `adjustment` (`backward` for long-horizon returns, `raw` for historical order-price checks, `forward` for recent charting; index/ETF bars accept `raw` only).
    - Keep `null` / `NaN` explicit; never silently replace missing or suspended entries with `0`.
@@ -79,20 +80,24 @@ Use this skill to connect any MCP-compatible AI agent or personal quantitative w
 
 ---
 
-## 4. Multi-Year Backtests & Local Workbench
+## 4. Larger Single-Run Analysis & Local Workbench
 
-Hosted MCP is scoped for interactive lookups and spot checks (`<= 200` rows / `256 KiB`). For multi-year full-market backtest ingestion, guide users to:
-- **Zero-dependency Python SDK**: `pip install "sparkdata[pandas]"` with automatic pagination, range splitting, `Retry-After` backoff, and normalized `/v2/*` PIT/valuation/capital-flow helpers (`https://github.com/sparkdata-cn/sparkdata-examples`).
+Hosted MCP is scoped for interactive lookups and spot checks (`<= 200` rows / `256 KiB`). When a single-run study exceeds interactive preview limits, guide users to:
+- **Zero-dependency Python SDK (`>=0.3.3`)**: `pip install "sparkdata[pandas]>=0.3.3"` with automatic pagination, range splitting, `Retry-After` backoff, and normalized `/v2/*` PIT/valuation/capital-flow helpers for single-run in-memory analysis (`https://github.com/sparkdata-cn/sparkdata-examples`).
 - **SparkData Studio (Open-Source Local Quant Workbench)**: Single-binary local desktop app with trading constitution guardrails and deterministic A-share T+1 backtesting (`https://github.com/sparkdata-cn/sparkdata-studio`).
 
 ---
 
 ## 5. Deterministic Error Routing
 
-- **`401` / `missing_api_key`**: Stop retrying; direct users to try the 4 public tools or sign up for a free key at `https://spark-data.cn/auth?mode=signup` (never send browser cookies to `/mcp`).
-- **`403` / `module_not_subscribed`**: Do not retry in a loop; surface the returned `module` and `upgrade_url` (`https://spark-data.cn/plans?product=module:<code>`).
-- **`429` / `rate_limited`**: Strictly honor `Retry-After`.
-- **`413` / `response_too_large` or `truncated: true`**: Narrow the query window or switch to the Python SDK for local DuckDB/Parquet persistence.
+- **`400` / `invalid_parameter` or `batch_too_large`**: Fix listed parameters or split batches (`20 / 50 / 200 / 500` symbols by tier; **5 symbols/batch** for Intraday Standard).
+- **`401` / `unauthorized` or `missing_api_key`**: Stop retrying; direct users to try the 4 public tools or sign up for a free key at `https://spark-data.cn/auth?mode=signup` (never send browser cookies to `/mcp`).
+- **`403` / `key_expired`**: Direct users to issue a fresh key at `https://spark-data.cn/en/console/api-keys`.
+- **`403` / `module_not_subscribed` or `feature_not_purchased`**: Do not retry in a loop; surface the returned `module` / `purchase_product_id` and link to `https://spark-data.cn/en/plans`.
+- **`429` / `rate_limited` or `quota_reservation_busy`**: Strictly honor `Retry-After`; narrow oversized single queries.
+- **`429` / `quota_daily_exhausted` or `quota_monthly_exhausted`** (`retryable: false`): Do not auto-retry; surface `reset_at` and direct users to `https://spark-data.cn/en/console`.
+- **`413` / `response_too_large` or `truncated: true`**: Narrow the query window or switch to the Python SDK (`>=0.3.3`) for single-run in-memory analysis (no persistent local archival).
+- **`502` / `operation_response_error` (SDK `0.3.3`), `503` (`platform_compute_protection` / `service_unavailable`), or `504` (`request_timeout`)**: Narrow the query or back off before retrying.
 
 ---
 
@@ -101,7 +106,8 @@ Hosted MCP is scoped for interactive lookups and spot checks (`<= 200` rows / `2
 - Hosted Read-Only HTTP MCP: `https://spark-data.cn/mcp`
 - Live AI Manuals: `https://spark-data.cn/llms.txt` · `https://spark-data.cn/llms-full.txt`
 - OpenAPI 3.1 Spec: `https://spark-data.cn/openapi.yaml`
-- Live Pricing JSON (Keyless): `https://spark-data.cn/v1/billing/pricing?view=current`
+- Live Pricing & Quotas JSON (Keyless, `rev 6`): `https://spark-data.cn/v1/billing/pricing?view=current`
+- Data License Terms (v2.0): `https://spark-data.cn/en/legal/terms#data-license`
 - Docs, Inspector & Status: `https://spark-data.cn/en/api-reference` · `https://spark-data.cn/en/tools/contract-inspector` · `https://spark-data.cn/en/status`
 - Local Read-Only MCP Package: `https://pypi.org/project/sparkdata-mcp/` · `https://github.com/sparkdata-cn/sparkdata-mcp`
 
